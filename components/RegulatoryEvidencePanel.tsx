@@ -156,8 +156,9 @@ export function RegulatoryEvidencePanel() {
               </h3>
             </div>
             <p className="text-xs text-white/60">
-              Infraestructura registrada en el documento adjunto · Protocolo Ed25519 Zero-Knowledge
-              · Titular: Jhoana Cabana (NIT 1042422227-1).
+              Referencias documentales del PDF adjunto (frecuencias como 44.82 THz o 7.83 Hz no
+              están verificadas con instrumentación RF calibrada en esta app) · Titular: Jhoana
+              Cabana (NIT 1042422227-1).
             </p>
           </div>
 

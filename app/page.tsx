@@ -296,7 +296,7 @@ export default function HomePage() {
               LUMINA-X Aegis Nexus
             </h1>
             <p className="text-[10px] text-[#00f0ff] tracking-[0.2em] font-mono uppercase">
-              Blindaje Cuántico · Evidencia Regulatoria y Claridad de Señal
+              Telemetría Técnica · Evidencia Regulatoria y Trazabilidad Documental
             </p>
           </div>
         </div>
@@ -651,10 +651,10 @@ export default function HomePage() {
                 </div>
               </div>
               <h2 className="text-xl text-white font-light tracking-wide text-center">
-                Sincronización de Conciencia
+                Lectura Espectral en Vivo
               </h2>
               <p className="text-[11px] text-white/50 text-center mt-1 max-w-xs">
-                Lectura efímera de estado personal y emocional bajo principio Zero-Knowledge.
+                Valores numéricos leídos directamente de Firestore; sin inferencia emocional ni simulación.
               </p>
             </div>
 
@@ -722,12 +722,12 @@ export default function HomePage() {
                 }`}
               >
                 {!hasRealTelemetry
-                  ? 'Estado de Confinamiento: Sin Lectura Activa'
+                  ? 'Estado de Señal: Sin Lectura Activa'
                   : isTrapped
-                    ? 'FIRMA ATRAPADA (VIAJE SIN RETORNO)'
+                    ? 'Alerta de Umbral: Tasa < 20 Hz'
                     : isPeaceful
-                      ? 'TRÁNSITO ARMÓNICO (VIAJE EN PAZ)'
-                      : 'Estado de Confinamiento: Estable'}
+                      ? 'Rango Nominal: Tasa > 80 Hz'
+                      : 'Estado de Señal: Estable'}
               </h3>
               <div
                 className={`font-mono text-[11px] text-center mt-1.5 tabular-nums ${
@@ -739,7 +739,7 @@ export default function HomePage() {
                 }`}
               >
                 {hasRealTelemetry
-                  ? `Firma: ${currentData.spectralRate.toFixed(2)} Hz · DENS: ${currentData.psionicDensity.toFixed(4)}`
+                  ? `Tasa: ${currentData.spectralRate.toFixed(2)} Hz · Densidad: ${currentData.psionicDensity.toFixed(4)}`
                   : 'Requiere datos reales en Firestore'}
               </div>
             </div>

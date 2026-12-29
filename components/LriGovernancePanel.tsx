@@ -16,6 +16,7 @@ import {
   AUD_GOV_NORMS,
   CRITICAL_BLOCKERS_CHECKLIST,
   EDGE_BRIDGE_DEPLOY_STEPS,
+  EXTERNAL_PROVIDER_AUDIT,
   IIOT_BOTTLENECKS,
   JURISDICTION_PATH,
   LRI_DOMAINS,
@@ -23,6 +24,7 @@ import {
   MODULE_TRIAGE_SUMMARY,
   PMO_MILESTONES,
   SMART_CONTRACTS_REGISTRY,
+  STABILITY_AUDIT_2026_12_28,
 } from '../lib/ecosystem-data';
 import {
   CheckSquare,
@@ -34,7 +36,7 @@ import {
   Square,
 } from 'lucide-react';
 
-type LriSubView = 'bloqueantes' | 'contratos' | 'norma' | 'iiot' | 'pmo';
+type LriSubView = 'estabilidad' | 'bloqueantes' | 'contratos' | 'norma' | 'iiot' | 'pmo';
 type BlockerPriorityFilter = 'TODAS' | 'CRITICA' | 'ALTA' | 'MEDIA';
 type ContractFilter = 'TODOS' | 'Testing' | 'Diseñado' | 'Idea';
 
@@ -298,6 +300,7 @@ export function LriGovernancePanel() {
           <div className="flex flex-wrap items-center gap-1 p-1 bg-[#07090e] border border-white/10 rounded-md">
             {(
               [
+                { id: 'estabilidad', label: 'Estabilidad 28/12' },
                 { id: 'bloqueantes', label: `Control de Bloqueantes (${CRITICAL_BLOCKERS_CHECKLIST.length})` },
                 { id: 'contratos', label: 'Smart Contracts (SC-001..SC-010)' },
                 { id: 'norma', label: 'Norma LUM-AUD-GOV-001' },
@@ -751,6 +754,82 @@ export function LriGovernancePanel() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Subview F: Informe de Estabilidad Ambiental y Técnica (28/12/2026) */}
+        {subView === 'estabilidad' && (
+          <div className="space-y-6">
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-white">
+                Informe de Estabilidad Ambiental y Técnica — {STABILITY_AUDIT_2026_12_28.reviewDate}
+              </h3>
+              <p className="text-xs text-white/70">{STABILITY_AUDIT_2026_12_28.decision}</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {STABILITY_AUDIT_2026_12_28.findings.map((finding) => (
+                <article
+                  key={finding.component}
+                  className="bg-[#07090e] border border-white/10 rounded-md p-4 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2 text-xs">
+                    <span className="font-medium text-white">{finding.component}</span>
+                    <span
+                      className={`font-mono text-[11px] whitespace-nowrap shrink-0 ${
+                        finding.status === 'LIMPIO EN CÓDIGO'
+                          ? 'text-emerald-400'
+                          : finding.status === 'PRIORITARIO'
+                            ? 'text-rose-400'
+                            : 'text-amber-300'
+                      }`}
+                    >
+                      {finding.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-white/70 leading-relaxed">{finding.summary}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7 overflow-x-auto bg-[#07090e] border border-white/10 rounded-md p-4 space-y-3">
+                <h4 className="text-xs font-mono font-semibold uppercase tracking-wider text-white">
+                  Matriz de Proveedores y Dependencias (Qué Falta Comprobar)
+                </h4>
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-white/50">
+                      <th className="py-2 pr-3 font-medium">Proveedor</th>
+                      <th className="py-2 pr-3 font-medium">Función</th>
+                      <th className="py-2 font-medium">Pendiente de Verificación</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {EXTERNAL_PROVIDER_AUDIT.map((row) => (
+                      <tr key={row.provider}>
+                        <td className="py-2 pr-3 font-mono text-[#00f0ff] whitespace-nowrap">
+                          {row.provider}
+                        </td>
+                        <td className="py-2 pr-3 text-white/80">{row.role}</td>
+                        <td className="py-2 text-white/65">{row.pendingCheck}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="lg:col-span-5 bg-[#07090e] border border-white/10 rounded-md p-4 space-y-3">
+                <h4 className="text-xs font-mono font-semibold uppercase tracking-wider text-white">
+                  Orden de Estabilización (Sin Ampliar Arquitectura)
+                </h4>
+                <ul className="space-y-2 text-xs text-white/75 leading-relaxed">
+                  {STABILITY_AUDIT_2026_12_28.stabilizationOrder.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ul>
               </div>
             </div>
           </div>

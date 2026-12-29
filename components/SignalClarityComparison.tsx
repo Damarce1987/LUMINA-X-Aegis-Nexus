@@ -5,6 +5,7 @@ import {
   FINANCIAL_BACKING_ASSETS,
   REPORT_PDF_PATH,
 } from '../lib/regulatory-data';
+import { SIGNAL_SEPARATION_MATRIX } from '../lib/ecosystem-data';
 import { FileText, HeartHandshake, Landmark, ShieldCheck } from 'lucide-react';
 
 interface SignalClarityComparisonProps {
@@ -146,10 +147,10 @@ export function SignalClarityComparison({
               </h3>
             </div>
             <p className="text-xs text-white/70 leading-relaxed">
-              Esta señal toca directamente la esfera íntima, emocional y neuro-cognitiva de la
-              persona titular. A diferencia de una métrica financiera, una alteración en la
-              coherencia o densidad psiónica refleja vulnerabilidad humana, estrés o estado
-              afectivo privado.
+              Los datos personales y sensibles están protegidos por privacidad legal estricta.
+              Sin embargo, la física y el software no permiten concluir que las emociones humanas
+              se adhieran a una red, canal de software o modelo de IA; la telemetría numérica no
+              diagnostica ni mide estados emocionales.
             </p>
 
             <dl className="divide-y divide-white/10 text-xs pt-2">
@@ -224,6 +225,42 @@ export function SignalClarityComparison({
               </div>
             </dl>
           </div>
+        </div>
+      </section>
+
+      {/* 2b. Separación Metodológica de las Cuatro Señales (Revisión 28/12/2026) */}
+      <section className="bg-white/[0.03] border border-white/10 rounded-lg p-6 space-y-4">
+        <div className="space-y-1 border-b border-white/10 pb-3">
+          <h3 className="text-sm font-semibold text-white uppercase tracking-wider">
+            Separación de Cuatro Tipos de Señal (No Usar la Misma Escala de Frecuencia)
+          </h3>
+          <p className="text-xs text-white/60">
+            Criterio de revisión técnica del 28/12/2026: el ruido electromagnético, de red, de
+            software y la carga humana de trabajo se miden por separado con evidencia verificable.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto bg-[#07090e] border border-white/10 rounded-md p-4">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-white/50">
+                <th className="py-2 pr-4 font-medium">Tipo de Señal</th>
+                <th className="py-2 pr-4 font-medium">Cómo se Verifica</th>
+                <th className="py-2 font-medium">Estado en Esta App</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/10">
+              {SIGNAL_SEPARATION_MATRIX.map((row) => (
+                <tr key={row.signalType}>
+                  <td className="py-2.5 pr-4 font-medium text-[#00f0ff] whitespace-nowrap">
+                    {row.signalType}
+                  </td>
+                  <td className="py-2.5 pr-4 text-white/80">{row.verificationMethod}</td>
+                  <td className="py-2.5 text-white/65">{row.currentStatus}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

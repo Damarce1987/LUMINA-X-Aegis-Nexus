@@ -503,23 +503,37 @@ export const NI43101_PREVALIDATION = {
 };
 
 export const DIAN_CREDENTIALS = {
-  emitterName: 'JHOANA CABANA HERRERA (MARCA UNIPERSONAL)',
+  emitterName: 'CABANA HERRERA JHOANA PAOLA',
   nit: '1042422227',
   nitWithDv: '1042422227-1',
   mercantileRegistration: '0440-332709',
   softwareId: '955c659e-1a5e-4795-8232-e3d958f293c8',
-  softwarePin: '16061',
-  approvalStatus: 'SOFTWARE PROPIO AUTORIZADO Y FORMULARIO APROBADO',
-  connectionEnv: 'PRODUCCIÓN DIAN 100%',
-  testSetId: 'TS-DIAN-2026-94821039-LUX',
-  certificateDate: '10/12/2026, 18:54:08',
+  approvalStatus: 'REGISTRADO — PENDIENTE SURTIR PRUEBAS DE HABILITACIÓN',
+  officialEmailSender: 'facturacionelectronica@dian.gov.co',
+  connectionEnv: 'PRUEBAS DE HABILITACIÓN PENDIENTES (NO EN PRODUCCIÓN)',
+  testSetId: 'Pendiente verificar TestSetId completo de Facturación (36 car.)',
+  certificateDate: 'Correo oficial DIAN · Dic 2026 (PDF previo: 10/12/2026)',
+  pdfDiscrepancyNote:
+    'El PDF anterior del 10/12/2026 indicaba "PRODUCCIÓN DIAN 100%" y listaba un hash vacío (SHA-256 de ""). Prevalece el correo oficial real: Software Propio registrado, pendiente de surtir el set de pruebas para pasar a Habilitado.',
   ublStats: {
-    documentsProcessed: 1420,
-    lastCufe: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-    signatureProtocol: 'XML Advanced Electronic Signatures (XAdES) / SHA-256',
-    connectionHealth: 'ESTABLE / PING 394 ms / 0% Pérdida',
+    documentsProcessed: 0,
+    lastCufe: 'Pendiente de emisión real verificada tras habilitación',
+    signatureProtocol: 'XML Advanced Electronic Signatures (XAdES-EPES) / SHA-256 (.p12/.pfx acreditado)',
+    connectionHealth: 'PENDIENTE VERIFICACIÓN EXTERNA',
     legalBase: 'Normas técnicas DIAN y Decisión 486 CAN',
   },
+};
+
+export const ANM_REGISTRATION_STATUS = {
+  entity: 'Agencia Nacional de Minería (ANM) — AnnA Minería',
+  sender: 'Anna_mineria@anm.gov.co',
+  eventId: '1026153',
+  clientId: '108148',
+  accountName: 'Jhoana PAOLA CABANA HERRERA',
+  registeredAt: '19/12/2026 19:54:11',
+  status: 'Activo / pendiente de verificación',
+  securityNote:
+    'Sin credenciales ni contraseñas almacenadas en esta aplicación. Activa la cuenta y reemplaza la clave temporal directamente en el portal oficial anm.gov.co.',
 };
 
 export const VAULT_ALLOCATION_SPEC: VaultSpecRecord[] = [
@@ -856,4 +870,94 @@ export const CRITICAL_BLOCKERS_CHECKLIST: CriticalBlockerItem[] = [
     auditedStatus: 'EN_PROGRESO',
     priority: 'MEDIA',
   },
+  {
+    id: 'BLK-10',
+    sourceDoc: 'Informe Estabilidad 28/12/2026',
+    domain: 'Repositorios Externos (AEGIS / WebSocket)',
+    title: 'Auditar canales WebSocket de ORÁCULOS y código real de AEGIS',
+    requirement: 'Exigir autenticación, autorización por canal, lista estricta de orígenes y protección anti-replay en /ws y /api/ws externos, y separar eventos LIVE_ANOMALY_ALERT simulados. Esta app Next.js local no contiene servidores WebSocket ni simulación.',
+    auditedStatus: 'BLOQUEANTE',
+    priority: 'CRITICA',
+  },
+  {
+    id: 'BLK-11',
+    sourceDoc: 'Correos Oficiales Dic 2026',
+    domain: 'Trámites Reales (DIAN / ANM)',
+    title: 'Completar set de pruebas DIAN Software Propio y verificación AnnA Minería',
+    requirement: 'DIAN (facturacionelectronica@dian.gov.co): surtir set de pruebas para pasar de Registrado a Habilitado. ANM (Evento 1026153): activar cuenta en portal oficial anm.gov.co sin almacenar contraseñas en la app.',
+    auditedStatus: 'EN_PROGRESO',
+    priority: 'CRITICA',
+  },
 ];
+
+export const SIGNAL_SEPARATION_MATRIX = [
+  {
+    signalType: 'Ruido electromagnético',
+    verificationMethod: 'Instrumentación RF calibrada (banda, tasa de muestreo, ruido de fondo, fecha y ubicación)',
+    currentStatus: 'Sin mediciones instrumentales verificadas en esta app',
+  },
+  {
+    signalType: 'Ruido de red',
+    verificationMethod: 'Latencia, pérdida de paquetes, jitter, DNS, router y desconexiones',
+    currentStatus: 'Pendiente verificación de entorno local y proveedores',
+  },
+  {
+    signalType: 'Ruido de software',
+    verificationMethod: 'Logs, errores de compilación/caché (.next), eventos duplicados y tareas repetidas',
+    currentStatus: 'Verificado localmente: 0 servidores WebSocket y 0 simulación en esta app',
+  },
+  {
+    signalType: 'Carga humana de trabajo',
+    verificationMethod: 'Descanso, pausas, límites de horario, concentración e interrupciones',
+    currentStatus: 'No se mide ni se mezcla con señales técnicas ni software',
+  },
+];
+
+export const EXTERNAL_PROVIDER_AUDIT = [
+  { provider: 'Google Gemini', role: 'Motor de IA', pendingCheck: 'Claves, cuotas, modelos y llamadas reales' },
+  { provider: 'Google AI Studio', role: 'Entorno de desarrollo declarado', pendingCheck: 'Configuración real del proyecto y secretos' },
+  { provider: 'CesiumJS', role: 'Visualización 3D (repo externo)', pendingCheck: 'Fuentes, capas y permisos' },
+  { provider: 'Cesium ion', role: 'Servicio geoespacial opcional', pendingCheck: 'Token, cuenta y consumo' },
+  { provider: 'Firebase', role: 'Auth + Firestore de esta app', pendingCheck: 'Revisar reglas y permisos antes de compartir ampliamente' },
+  { provider: 'Google APIs', role: 'Integraciones', pendingCheck: 'Alcances OAuth y cuentas autorizadas' },
+  { provider: 'WebSocket (ws)', role: 'Comunicación tiempo real (ORÁCULOS)', pendingCheck: 'Autenticación, orígenes y aislamiento (ausente en esta app)' },
+  { provider: 'Metals API', role: 'Datos de metales declarados', pendingCheck: 'Conexión, licencia y procedencia' },
+  { provider: 'CoinGecko', role: 'Datos de mercado opcionales', pendingCheck: 'Conexión y límites' },
+  { provider: 'GMGN', role: 'Fuente opcional declarada', pendingCheck: 'Uso, procedencia y controles' },
+];
+
+export const STABILITY_AUDIT_2026_12_28 = {
+  reviewDate: '28 de diciembre de 2026',
+  decision: 'No ampliar la arquitectura. Estabilizar primero AEGIS, canales WebSocket y separación de datos reales vs. simulados.',
+  findings: [
+    {
+      component: 'AEGIS (repo externo 1042422227-Lumina-X-AEGIS)',
+      status: 'NO VERIFICADO',
+      summary: 'Repositorio privado ~1 KB con README; sin package.json ni implementación visible que certifique filtrado o políticas.',
+    },
+    {
+      component: 'ORÁCULOS WebSocket (repo externo LuminaX-MINERALES-ORACLE-1)',
+      status: 'PRIORITARIO',
+      summary: 'Rutas /ws y /api/ws requieren comprobación homogénea de origen, autenticación y autorización; eventos LIVE_ANOMALY_ALERT son plantillas simuladas.',
+    },
+    {
+      component: 'Esta aplicación local (LUMINA-X Aegis Nexus)',
+      status: 'LIMPIO EN CÓDIGO',
+      summary: '0 servidores WebSocket, 0 Math.random() y 0 alertas simuladas. Lee exclusivamente documentos reales en Firestore y hashes SHA-256 locales.',
+    },
+    {
+      component: 'Frecuencia física y entorno humano',
+      status: 'SEPARADO',
+      summary: 'No existe evidencia de contaminación emocional en redes ni mediciones RF calibradas. Las emociones humanas no se adhieren a canales de software.',
+    },
+  ],
+  stabilizationOrder: [
+    '1. AEGIS: identificar código real, permisos y filtros existentes.',
+    '2. Canales: revisar autenticación, autorización, mensajes, anti-replay y telemetría simulada.',
+    '3. Resonance Oracle: separar señales reales, simuladas y datos externos.',
+    '4. Red: verificar router, DNS, latencia, estabilidad y dispositivos autorizados.',
+    '5. Proveedores: comprobar conexiones, permisos, cuotas y secretos sin exponer credenciales.',
+    '6. Entorno: rutina de trabajo con pausas, menos interrupciones y condiciones físicas estables.',
+    '7. Continuidad: documentar resultados y conservar el código original.',
+  ],
+};

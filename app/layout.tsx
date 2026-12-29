@@ -15,7 +15,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'LUMINA-X Aegis Nexus',
-  description: 'Sistema de Blindaje Cuántico y Confinamiento de Frecuencias de Baja Resonancia',
+  description: 'Telemetría técnica verificable, trazabilidad documental SHA-256 y evidencia regulatoria.',
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {

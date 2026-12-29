@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import {
   AGENT_CONSENSUS,
+  ANM_REGISTRATION_STATUS,
   DIAN_CREDENTIALS,
   NI43101_PREVALIDATION,
   PERIMETER_RINGS,
@@ -467,19 +468,19 @@ export function CustodyFiscalShieldPanel() {
         </div>
       </section>
 
-      {/* 3. Homologación Fiscal DIAN Colombia (Software Propio UBL 2.1) */}
+      {/* 3. Estado Real de Trámites Oficiales: DIAN Software Propio y ANM AnnA Minería */}
       <section className="bg-white/[0.03] border border-white/10 rounded-lg p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Landmark className="w-4 h-4 text-[#00f0ff] shrink-0" aria-hidden="true" />
               <h3 className="text-base font-semibold text-white tracking-tight">
-                DIAN Colombia — Homologación de Software Propio y Transmisión UBL 2.1
+                Estado Real de Trámites: DIAN Software Propio y ANM AnnA Minería
               </h3>
             </div>
             <p className="text-xs text-white/60">
-              Registro documental de autorización tributaria y validación electrónica bajo{' '}
-              {DIAN_CREDENTIALS.ublStats.legalBase}.
+              Conciliado con correos oficiales recibidos en diciembre de 2026 (sin almacenar PIN,
+              contraseñas temporales ni certificados .p12/.pfx).
             </p>
           </div>
           <a
@@ -489,14 +490,19 @@ export function CustodyFiscalShieldPanel() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/15 rounded text-[11px] font-mono text-white/90 hover:bg-white/10 whitespace-nowrap shrink-0"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-[#00f0ff]" aria-hidden="true" />
-            <span>Ver Certificado DIAN PDF</span>
+            <span>Ver PDF Histórico (Ref.)</span>
           </a>
+        </div>
+
+        <div className="bg-amber-950/20 border border-amber-500/35 rounded-md p-3.5 flex items-start gap-2.5 text-xs text-amber-100/90">
+          <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{DIAN_CREDENTIALS.pdfDiscrepancyNote}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <dl className="bg-[#07090e] border border-white/10 rounded-md p-4 divide-y divide-white/10 text-xs">
             <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Razón Social Emisor</dt>
+              <dt className="font-mono text-white/50">DIAN — Emisor</dt>
               <dd className="text-white text-right font-medium">{DIAN_CREDENTIALS.emitterName}</dd>
             </div>
             <div className="py-2 flex justify-between gap-4">
@@ -506,54 +512,52 @@ export function CustodyFiscalShieldPanel() {
               </dd>
             </div>
             <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">DIAN Software ID</dt>
-              <dd className="font-mono text-[#00f0ff] text-right break-all">
-                {DIAN_CREDENTIALS.softwareId}
+              <dt className="font-mono text-white/50">Remitente Oficial</dt>
+              <dd className="font-mono text-[#00f0ff] text-right">
+                {DIAN_CREDENTIALS.officialEmailSender}
               </dd>
             </div>
             <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Test Set ID / Entorno</dt>
-              <dd className="font-mono text-white/85 text-right">
-                {DIAN_CREDENTIALS.testSetId} · {DIAN_CREDENTIALS.connectionEnv}
-              </dd>
-            </div>
-            <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Estado de Aprobación</dt>
-              <dd className="font-mono text-emerald-400 text-right">
+              <dt className="font-mono text-white/50">Estado Real</dt>
+              <dd className="font-mono text-amber-300 text-right">
                 {DIAN_CREDENTIALS.approvalStatus}
+              </dd>
+            </div>
+            <div className="py-2 flex justify-between gap-4">
+              <dt className="font-mono text-white/50">Set de Pruebas / Entorno</dt>
+              <dd className="font-mono text-white/75 text-right">
+                {DIAN_CREDENTIALS.connectionEnv}
               </dd>
             </div>
           </dl>
 
           <dl className="bg-[#07090e] border border-white/10 rounded-md p-4 divide-y divide-white/10 text-xs">
             <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Documentos UBL 2.1 Procesados</dt>
-              <dd className="font-mono text-white text-right tabular-nums font-semibold">
-                {DIAN_CREDENTIALS.ublStats.documentsProcessed} documentos electrónicos
+              <dt className="font-mono text-white/50">Entidad Minera</dt>
+              <dd className="text-white text-right font-medium">{ANM_REGISTRATION_STATUS.entity}</dd>
+            </div>
+            <div className="py-2 flex justify-between gap-4">
+              <dt className="font-mono text-white/50">Evento / Usuario (Client ID)</dt>
+              <dd className="font-mono text-[#00f0ff] text-right tabular-nums">
+                Evento {ANM_REGISTRATION_STATUS.eventId} · ID {ANM_REGISTRATION_STATUS.clientId}
               </dd>
             </div>
             <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Protocolo de Firma</dt>
-              <dd className="font-mono text-white/85 text-right">
-                {DIAN_CREDENTIALS.ublStats.signatureProtocol}
+              <dt className="font-mono text-white/50">Fecha de Registro</dt>
+              <dd className="font-mono text-white/80 text-right tabular-nums">
+                {ANM_REGISTRATION_STATUS.registeredAt}
               </dd>
             </div>
             <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Último CUFE Registrado</dt>
-              <dd className="font-mono text-white/75 text-right break-all">
-                {DIAN_CREDENTIALS.ublStats.lastCufe}
+              <dt className="font-mono text-white/50">Estado de la Cuenta</dt>
+              <dd className="font-mono text-amber-300 text-right">
+                {ANM_REGISTRATION_STATUS.status}
               </dd>
             </div>
             <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Verificación de Conexión</dt>
-              <dd className="font-mono text-emerald-400 text-right tabular-nums">
-                {DIAN_CREDENTIALS.ublStats.connectionHealth}
-              </dd>
-            </div>
-            <div className="py-2 flex justify-between gap-4">
-              <dt className="font-mono text-white/50">Fecha Certificación</dt>
-              <dd className="font-mono text-white/70 text-right tabular-nums">
-                {DIAN_CREDENTIALS.certificateDate}
+              <dt className="font-mono text-white/50">Resguardo</dt>
+              <dd className="text-white/70 text-right">
+                Sin contraseñas almacenadas · Activar en anm.gov.co
               </dd>
             </div>
           </dl>

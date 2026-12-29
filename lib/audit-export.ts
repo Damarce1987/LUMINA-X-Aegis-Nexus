@@ -681,7 +681,9 @@ export function exportAuditPdfReport(report: AuditComplianceReport): void {
   const consolidatedLines = [
     `LRI Global: ${report.consolidatedGovernance.lriOverview.globalScore}/100 (${report.consolidatedGovernance.lriOverview.globalBps} / ${report.consolidatedGovernance.lriOverview.requiredGateBps} bps) | Emisión RWA: ${report.consolidatedGovernance.lriOverview.rwaIssuanceStatus}`,
     `Prevalidación NI 43-101 (${report.consolidatedGovernance.ni43101Prevalidation.project}): ${report.consolidatedGovernance.ni43101Prevalidation.readinessPct}% — ${report.consolidatedGovernance.ni43101Prevalidation.technicalDisclaimer}`,
-    `DIAN Colombia Software Propio: NIT ${report.consolidatedGovernance.dianFiscalStatus.nit} | ${report.consolidatedGovernance.dianFiscalStatus.approvalStatus} | ${report.consolidatedGovernance.dianFiscalStatus.documentsProcessed} documentos UBL 2.1`,
+    `DIAN Colombia Software Propio: NIT ${report.consolidatedGovernance.dianFiscalStatus.nit} | ${report.consolidatedGovernance.dianFiscalStatus.approvalStatus} (correo oficial facturacionelectronica@dian.gov.co)`,
+    `ANM AnnA Minería: Evento 1026153 · ID 108148 · Activo / pendiente de verificación (sin contraseñas almacenadas)`,
+    `Revisión de estabilidad (28/12/2026): App local sin servidores WebSocket ni telemetría simulada; priorizar auditoría externa de AEGIS y /ws en ORÁCULOS.`,
     `Segregación 4 Bóvedas: 50% Familiar Inembargable ($11,497.27M) / 25% I+D / 15% Reserva Líquida USD / 10% Tanque Gas L2`,
   ];
   for (const line of consolidatedLines) {
