@@ -60,7 +60,6 @@ export function TelemetryHashAnchorPanel({
         sourceCollection: 'telemetry',
         sourceRecordIds: snapshot.sourceRecordIds,
         recordCount: snapshot.recordCount,
-        canonicalPayload: snapshot.canonicalPayload,
         captureMode: 'client-canonical-snapshot',
         createdAt: serverTimestamp(),
       });
@@ -74,7 +73,6 @@ export function TelemetryHashAnchorPanel({
       if (
         saved.uid !== userUid ||
         saved.hash !== snapshot.hash ||
-        saved.canonicalPayload !== snapshot.canonicalPayload ||
         saved.recordCount !== snapshot.recordCount
       ) {
         throw new Error('La lectura posterior no coincide con la captura calculada. El anclaje requiere revisión.');
