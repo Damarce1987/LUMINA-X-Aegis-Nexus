@@ -29,6 +29,35 @@ service cloud.firestore {
              data.timestamp is timestamp;
     }
 
+    function isValidTelemetryAnchor(data) {
+      return data.keys().hasAll([
+               'uid', 'algorithm', 'schema', 'hash', 'sourceCollection',
+               'sourceRecordIds', 'recordCount', 'canonicalPayload',
+               'captureMode', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'algorithm', 'schema', 'hash', 'sourceCollection',
+               'sourceRecordIds', 'recordCount', 'canonicalPayload',
+               'captureMode', 'createdAt'
+             ]) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
+             data.uid == request.auth.uid &&
+             data.algorithm == 'SHA-256' &&
+             data.schema == 'lumina.telemetry.snapshot.v1' &&
+             isSha256Hex(data.hash) &&
+             data.sourceCollection == 'telemetry' &&
+             data.sourceRecordIds is list &&
+             data.sourceRecordIds.size() > 0 &&
+             data.sourceRecordIds.size() <= 28 &&
+             data.recordCount is int &&
+             data.recordCount == data.sourceRecordIds.size() &&
+             data.canonicalPayload is string &&
+             data.canonicalPayload.size() <= 65536 &&
+             data.captureMode == 'client-canonical-snapshot' &&
+             data.createdAt is timestamp &&
+             data.createdAt == request.time;
+    }
+
     function isValidDocumentCategory(cat) {
       return cat in [
         'Gobernanza y LRI',
@@ -92,6 +121,17 @@ service cloud.firestore {
       allow list: if isSignedIn();
       allow get: if isSignedIn();
       allow create: if isSignedIn() && isValidId(telemetryId) && isValidTelemetry(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /telemetry_hash_anchors/{anchorId} {
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+                       isValidId(anchorId) &&
+                       isValidTelemetryAnchor(incoming()) &&
+                       incoming().uid == request.auth.uid;
       allow update: if false;
       allow delete: if false;
     }
