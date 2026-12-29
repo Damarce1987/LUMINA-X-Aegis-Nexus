@@ -1,0 +1,2178 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Lumina RWA Sovereign Engine — Tablero de Cotizaciones y Telemetría</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora: deep oceanic slate surfaces */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-1-fill: rgba(99, 199, 214, 0.12);
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--warning) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* Shared semantic & focus tokens */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Dashboard / Tool type scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+      overflow-x: clip;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    h1 {
+      font-size: var(--display-size);
+      line-height: 1.1;
+    }
+    h2 {
+      font-size: var(--headline-size);
+      line-height: 1.16;
+    }
+    h3 {
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      font-weight: 700;
+    }
+    p {
+      margin: 0;
+      color: var(--on-surface-variant);
+    }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .mono-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .page-header {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+    .page-lede {
+      max-width: 72ch;
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+    }
+    .identity-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      padding-top: var(--space-xs);
+    }
+    .identity-strip strong {
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .panel-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+      max-width: 65ch;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+      container-type: inline-size;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+      line-height: 1.1;
+      letter-spacing: var(--heading-tracking);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .kpi-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .kpi-delta.is-cyan { color: var(--primary); }
+    .kpi-delta.is-warn { color: var(--warning); }
+
+    /* Status chips (inline in metrics/tables) */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .status-chip.is-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .status-chip.is-warn {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .status-chip.is-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+    }
+
+    /* Live Ticker Strip */
+    .ticker-strip-wrap {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .ticker-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .ticker-pill:hover {
+      background: var(--surface-container-high);
+    }
+    .ticker-pill.is-selected {
+      background: var(--primary-container);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .ticker-pill-top {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .ticker-sym {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .ticker-chg {
+      font-weight: 500;
+    }
+    .ticker-chg.up { color: var(--positive); }
+    .ticker-chg.down { color: var(--error); }
+    .ticker-price {
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    /* Controls bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 160px;
+    }
+    .control-group label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+    select, input[type="number"], input[type="text"] {
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    select:hover, input[type="number"]:hover {
+      background: var(--surface-container-low);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-left: auto;
+    }
+    button {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-secondary.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Workspace split: Quote Table + Chart Inspector */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Table styling (Aurora: no vertical rules, hairline row dividers) */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--hairline);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline-strong);
+      white-space: nowrap;
+    }
+    th.num, td.num {
+      text-align: right;
+    }
+    th button.sort-btn {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      padding: var(--space-xs) var(--space-xs);
+      min-height: 36px;
+      margin: 0;
+    }
+    th button.sort-btn:hover {
+      color: var(--primary);
+    }
+    tbody tr {
+      border-bottom: var(--hairline);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    tbody tr.is-selected {
+      background: var(--primary-container);
+    }
+    td {
+      padding: var(--space-sm) var(--space-sm);
+      vertical-align: middle;
+      font-size: var(--body-size);
+    }
+    .asset-cell {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .asset-name {
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .asset-desc {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .delta-pos { color: var(--positive); }
+    .delta-neg { color: var(--error); }
+
+    /* Inspector & Chart Well */
+    .inspector-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .timeframe-group {
+      display: flex;
+      gap: var(--space-xs);
+    }
+    .timeframe-btn {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+    }
+    .timeframe-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+    .chart-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 290px;
+      position: relative;
+    }
+    .chart-well canvas {
+      width: 100% !important;
+      height: 260px !important;
+    }
+    .inspector-specs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .spec-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .spec-val {
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Telemetry & Anti-MEV Section */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .rings-stack {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .ring-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .ring-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .ring-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .ring-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .latency-chart-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 230px;
+    }
+    .latency-chart-well canvas {
+      width: 100% !important;
+      height: 200px !important;
+    }
+    .agents-list {
+      display: grid;
+      gap: var(--space-xs);
+      margin-top: var(--space-md);
+    }
+    .agent-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-size: var(--label-size);
+    }
+
+    /* Deterministic 4 Vaults Section */
+    .vaults-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .vault-simulator-bar {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .sim-inputs-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(160px, 210px);
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .vault-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .vault-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      container-type: inline-size;
+    }
+    .vault-card.is-primary-vault {
+      border-color: color-mix(in srgb, var(--tertiary) 45%, var(--outline-variant));
+    }
+    .vault-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .vault-pct {
+      font-family: var(--font-label);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .vault-card.is-primary-vault .vault-pct {
+      color: var(--tertiary);
+    }
+    .vault-amount {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .vault-bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .vault-bar-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .vault-bar-fill.is-sage { background: var(--tertiary); }
+    .vault-bar-fill.is-amber { background: var(--warning); }
+    .vault-bar-fill.is-coral { background: var(--data-4); }
+
+    .vault-chart-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 310px;
+      display: grid;
+      gap: var(--space-md);
+    }
+    .vault-chart-well canvas {
+      width: 100% !important;
+      height: 250px !important;
+    }
+
+    /* Inline status banner (replaces alert/confirm) */
+    .inline-notice {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      min-height: 1.25rem;
+      margin-top: var(--space-xs);
+    }
+
+    /* Footer */
+    .page-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Container queries */
+    @container (max-width: 240px) {
+      .kpi-value { font-size: var(--headline-size); }
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 1024px) {
+      .workspace-grid,
+      .telemetry-grid,
+      .vaults-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .sim-inputs-row {
+        grid-template-columns: 1fr;
+      }
+      .btn-row {
+        margin-left: 0;
+        width: 100%;
+      }
+      .inspector-specs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Encabezado limpio (Aurora: sin insignias ni píldoras decorativas junto al título) -->
+    <header class="page-header">
+      <h1>Lumina RWA Sovereign Engine</h1>
+      <p class="page-lede">
+        Tablero de control y cotizaciones en tiempo real para la tokenómica modular de 4 capas, el suelo colateral físico certificado bajo estándar NI 43-101, la telemetría de interceptación a 0.42 ms con escudo Anti-MEV y la segregación determinística de las 4 bóvedas.
+      </p>
+      <div class="identity-strip">
+        <span>Titular Soberana: <strong>Jhoana Paola Cabana Herrera</strong></span>
+        <span>Identificador Fiscal: <strong>NIT 1042422227-1</strong></span>
+        <span>Validación Ciega: <strong>LuminaX VeriTrust (zk-STARK / DID W3C)</strong></span>
+        <span>Corredor Regulatorio: <strong>Colombia (RWA) ↔ Letonia / EEE (MiCA)</strong></span>
+      </div>
+    </header>
+
+    <!-- Fila de métricas principales (KPIs) -->
+    <section aria-label="Indicadores principales del ecosistema">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="data-label">Suelo Colateral Auditado (NI 43-101)</span>
+          <div class="kpi-value" id="kpi-collateral">$22,994.55M USD</div>
+          <div class="kpi-delta">
+            <span>Oro XAU $13,201.13M + Plata XAG $9,793.42M</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <span class="data-label">Bóveda Familiar Inembargable (50%)</span>
+          <div class="kpi-value" id="kpi-family-vault">$11,497.27M USD</div>
+          <div class="kpi-delta">
+            <span>Resguardo directo · Cero riesgo comercial</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <span class="data-label">Latencia de Interceptación eBPF</span>
+          <div class="kpi-value" id="kpi-latency">0.42 ms</div>
+          <div class="kpi-delta is-cyan" id="kpi-latency-sub">
+            <span>Cilium eBPF / Aya Rust · Escudo Anti-MEV activo</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <span class="data-label">RSI Operativo &amp; Arrastre Neto</span>
+          <div class="kpi-value" id="kpi-rsi">52.4 · 0.00%</div>
+          <div class="kpi-delta is-warn" id="kpi-rsi-sub">
+            <span>Banda 50–55 neutralizada · Zero Drag L2</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Cinta de Ticker Board en Vivo y Controles -->
+    <section class="panel" aria-label="Cinta de cotizaciones en tiempo real y controles">
+      <div class="panel-head">
+        <div>
+          <h2>Ticker Board de Mercado y Oráculo Colateral</h2>
+          <p class="panel-sub">
+            Seleccione cualquier activo de la cinta o de la tabla para inspeccionar su relación entre precio spot simulado y suelo colateral físico.
+          </p>
+        </div>
+        <div class="status-chip" id="oracle-feed-status">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span id="oracle-feed-label">Oráculo activo · Ciclo 1.8 s</span>
+        </div>
+      </div>
+
+      <div class="ticker-strip-wrap" id="ticker-strip" role="listbox" aria-label="Cotizaciones rápidas del ecosistema"></div>
+
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="filter-category">Categoría de Activo</label>
+          <select id="filter-category">
+            <option value="all">Todos los activos (10)</option>
+            <option value="token">Tokenómica Ecosistema (5)</option>
+            <option value="rwa">Colateral Físico RWA (4)</option>
+            <option value="fx">Referencia Cambiaria (1)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="currency-mode">Divisa de Cotización</label>
+          <select id="currency-mode">
+            <option value="USD">USD (Dólar estadounidense)</option>
+            <option value="COP">COP (Peso colombiano @ 3,238.59)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="market-regime">Escenario de Estrés / Oráculo</label>
+          <select id="market-regime">
+            <option value="nominal">Operación Nominal (Spread Mínimo)</option>
+            <option value="rsi">Compresión RSI 50–55 (Blindaje L2)</option>
+            <option value="bunker">Modo Búnker (Caída Bancaria / Desvío SOL)</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-primary" id="btn-toggle-stream">Pausar Oráculo</button>
+          <button type="button" class="btn-secondary" id="btn-manual-tick">Pulso Manual</button>
+          <button type="button" class="btn-secondary" id="btn-export-csv">Exportar CSV</button>
+        </div>
+      </div>
+      <div class="inline-notice" id="controls-notice" aria-live="polite"></div>
+    </section>
+
+    <!-- Espacio Principal: Tabla de Cotizaciones + Inspector y Graficador Híbrido -->
+    <section class="workspace-grid" aria-label="Cotizaciones detalladas y graficador híbrido">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Matriz de Cotizaciones en Tiempo Real</h2>
+            <p class="panel-sub">
+              Tokenómica de 4 capas ($LUMINA, LUMX, ORAX, SYNX, BIOX) y reservas RWA certificadas NI 43-101. Haga clic en una fila para inspeccionar.
+            </p>
+          </div>
+          <span class="data-label" id="table-count-label">10 activos en seguimiento</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><button type="button" class="sort-btn" data-sort="symbol">Activo / Capa</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="price">Precio Spot</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="change24h">Var. 24h</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="backingM">Colateral / Cap.</button></th>
+                <th>Estado Oráculo</th>
+              </tr>
+            </thead>
+            <tbody id="quotes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Inspector del activo seleccionado">
+        <div class="inspector-header">
+          <div>
+            <span class="data-label" id="inspector-layer">Capa 2 · Tokenómica</span>
+            <h2 id="inspector-title">$LUMINA — Token Soberano</h2>
+            <p class="panel-sub" id="inspector-desc">
+              Token nativo de gobernanza y liquidación del ecosistema Lumina, anclado al suelo colateral auditado.
+            </p>
+          </div>
+          <div class="timeframe-group" role="group" aria-label="Horizonte temporal">
+            <button type="button" class="timeframe-btn is-active" data-tf="1H">1H</button>
+            <button type="button" class="timeframe-btn" data-tf="24H">24H</button>
+            <button type="button" class="timeframe-btn" data-tf="7D">7D</button>
+            <button type="button" class="timeframe-btn" data-tf="30D">30D</button>
+          </div>
+        </div>
+
+        <div class="chart-well">
+          <canvas id="asset-chart" aria-label="Gráfico comparativo de precio spot frente a suelo colateral"></canvas>
+        </div>
+
+        <div class="inspector-specs">
+          <div class="spec-well">
+            <span class="data-label">Precio Spot Actual</span>
+            <span class="spec-val" id="spec-spot">$0.00</span>
+          </div>
+          <div class="spec-well">
+            <span class="data-label">Suelo Colateral Físico</span>
+            <span class="spec-val" id="spec-floor">$0.00</span>
+          </div>
+          <div class="spec-well">
+            <span class="data-label">Respaldo / Reserva Auditada</span>
+            <span class="spec-val" id="spec-reserve">—</span>
+          </div>
+          <div class="spec-well">
+            <span class="data-label">Estándar y Validación</span>
+            <span class="spec-val" id="spec-standard">—</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Telemetría del Motor 0.42ms y Escudo Anti-MEV -->
+    <section class="panel" aria-label="Telemetría del motor y defensa Anti-MEV">
+      <div class="panel-head">
+        <div>
+          <h2>Telemetría del Motor a 0.42 ms y Escudo Anti-MEV</h2>
+          <p class="panel-sub">
+            Arquitectura de 3 anillos de contención perimetral: interceptación en kernel Cilium eBPF (0.42 ms), sumidero pasivo Tarpit 50x y cómputo volátil gVisor Zero-State.
+          </p>
+        </div>
+        <button type="button" class="btn-secondary" id="btn-simulate-mev">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Simular Ráfaga MEV</span>
+        </button>
+      </div>
+
+      <div class="telemetry-grid">
+        <div>
+          <div class="rings-stack">
+            <article class="ring-card">
+              <div class="ring-top">
+                <span class="ring-title">Anillo 1 · Kernel Interceptor (Cilium eBPF / Aya Rust)</span>
+                <span class="status-chip" id="ring1-badge">0.42 ms · Fast-Drop</span>
+              </div>
+              <p class="panel-sub">
+                Interceptación a nivel de socket y descarte inmediato en tarjeta de red frente a escaneos predatorios y arbitraje malicioso.
+              </p>
+            </article>
+
+            <article class="ring-card">
+              <div class="ring-top">
+                <span class="ring-title">Anillo 2 · Sumidero Pasivo (Decoy Mirror Sink / Tarpit 50x)</span>
+                <span class="status-chip is-cyan" id="ring2-badge">Desvío Asimétrico Activo</span>
+              </div>
+              <p class="panel-sub">
+                Aisla ráfagas de bots e intentos de inyección en bucles profundos sin generar fricción ni exponer endpoints productivos.
+              </p>
+            </article>
+
+            <article class="ring-card">
+              <div class="ring-top">
+                <span class="ring-title">Anillo 3 · Cómputo Volátil Zero-State (gVisor runsc + RAM)</span>
+                <span class="status-chip" id="ring3-badge">0 Bytes en Disco · ZeroizeOnDrop</span>
+              </div>
+              <p class="panel-sub">
+                Confinamiento estricto de syscalls (bloqueo de ptrace), purga térmica de memoria RAM y consistencia ACID SERIALIZABLE en CockroachDB.
+              </p>
+            </article>
+          </div>
+
+          <div class="ring-metrics">
+            <div class="spec-well">
+              <span class="data-label">Ejecución Nexus (Rust Tokio)</span>
+              <span class="spec-val" id="tel-nexus-ms">0.85 ms · SHA-384</span>
+            </div>
+            <div class="spec-well">
+              <span class="data-label">Paquetes MEV Neutralizados</span>
+              <span class="spec-val" id="tel-mev-blocked">1,428</span>
+            </div>
+            <div class="spec-well">
+              <span class="data-label">Nodos Bare-Metal Colombia</span>
+              <span class="spec-val" id="tel-nodes">Bogotá · Medellín · Cali (&lt;24% CPU)</span>
+            </div>
+            <div class="spec-well">
+              <span class="data-label">Score de Riesgo Predictivo</span>
+              <span class="spec-val" id="tel-risk-score">12 / 100 (Óptimo)</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="latency-chart-well">
+            <canvas id="latency-chart" aria-label="Flujo de latencia en milisegundos del kernel eBPF y ejecución Nexus"></canvas>
+          </div>
+
+          <div class="agents-list" aria-label="Consenso de agentes autónomos">
+            <div class="agent-row">
+              <span><strong>ReguSentinel_Agent</strong> · Verificación zk-STARK / DIAN / MiCA</span>
+              <span class="status-chip">CONSENSUS OK</span>
+            </div>
+            <div class="agent-row">
+              <span><strong>QuantEngine_Agent</strong> · Control de banda RSI (50–55) y slippage</span>
+              <span class="status-chip" id="agent-quant-status">0.00% SLIPPAGE</span>
+            </div>
+            <div class="agent-row">
+              <span><strong>WealthManager_Agent</strong> · Regla inalterable 50% Bóveda Familiar</span>
+              <span class="status-chip">SELLADO ACID</span>
+            </div>
+            <div class="agent-row">
+              <span><strong>NexusExecutor_Agent</strong> · Riel atómico USD ↔ SOL (0.85 ms)</span>
+              <span class="status-chip is-cyan">L2 PROTECTED</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Matriz Determinística de las 4 Bóvedas (CFO Portfolio Dashboard) -->
+    <section class="panel" aria-label="Matriz determinística de las 4 bóvedas">
+      <div class="panel-head">
+        <div>
+          <h2>Matriz Determinística de las 4 Bóvedas (CFO Dashboard)</h2>
+          <p class="panel-sub">
+            Segregación automática e inmutable de reservas y flujos netos. El 50% correspondiente a la Bóveda Familiar es inembargable y opera aislado del riesgo comercial.
+          </p>
+        </div>
+        <span class="status-chip" id="vault-total-chip">Base Auditada: $22,994.55M USD</span>
+      </div>
+
+      <div class="vault-simulator-bar">
+        <div class="sim-inputs-row">
+          <div class="control-group">
+            <label for="vault-slider">Ajustar Capital Colateral o Flujo a Segregar (Millones USD)</label>
+            <input type="range" id="vault-slider" min="1" max="30000" step="0.05" value="22994.55">
+          </div>
+          <div class="control-group">
+            <label for="vault-number">Monto Exacto (M USD)</label>
+            <input type="number" id="vault-number" min="0.1" max="100000" step="0.01" value="22994.55">
+          </div>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Escenarios predefinidos de tesorería">
+          <button type="button" class="btn-secondary is-active" data-vault-preset="22994.55">Resguardo Colateral ($22,994.55M)</button>
+          <button type="button" class="btn-secondary" data-vault-preset="18.49">Flujo Mensual Ledger ($18.49M)</button>
+          <button type="button" class="btn-secondary" data-vault-preset="1.20">Ronda Relámpago ($1.20M)</button>
+          <button type="button" class="btn-secondary" id="btn-reset-vaults">Restablecer Base</button>
+        </div>
+      </div>
+
+      <div class="vaults-layout">
+        <div class="vault-cards-grid" id="vault-cards-grid">
+          <article class="vault-card is-primary-vault">
+            <div class="vault-top">
+              <span class="data-label">Bóveda Familiar · Inembargable</span>
+              <span class="vault-pct">50%</span>
+            </div>
+            <div class="vault-amount" id="vault-amt-0">$11,497.27M USD</div>
+            <div class="data-label" id="vault-cop-0">COP $37,234,946.40M</div>
+            <div class="vault-bar-track"><div class="vault-bar-fill is-sage" style="width: 50%;"></div></div>
+            <p class="panel-sub">
+              Blindaje patrimonial directo a favor de Jhoana Paola Cabana Herrera (NIT 1042422227-1). Cero exposición operativa.
+            </p>
+          </article>
+
+          <article class="vault-card">
+            <div class="vault-top">
+              <span class="data-label">Bóveda de I+D e Infraestructura</span>
+              <span class="vault-pct">25%</span>
+            </div>
+            <div class="vault-amount" id="vault-amt-1">$5,748.64M USD</div>
+            <div class="data-label" id="vault-cop-1">COP $18,617,489.39M</div>
+            <div class="vault-bar-track"><div class="vault-bar-fill" style="width: 25%;"></div></div>
+            <p class="panel-sub">
+              Nodos bare-metal LXC (-75% OpEx), microservicios Rust/Go/Next.js, oráculos BFT y reinversión fiscal 0% en Letonia.
+            </p>
+          </article>
+
+          <article class="vault-card">
+            <div class="vault-top">
+              <span class="data-label">Bóveda de Reserva Líquida</span>
+              <span class="vault-pct">15%</span>
+            </div>
+            <div class="vault-amount" id="vault-amt-2">$3,449.18M USD</div>
+            <div class="data-label" id="vault-cop-2">COP $11,170,480.68M</div>
+            <div class="vault-bar-track"><div class="vault-bar-fill is-amber" style="width: 15%;"></div></div>
+            <p class="panel-sub">
+              Colchón táctico 100% en USD para absorber inviernos de mercado de 12 a 24 meses sin comprometer el capital principal.
+            </p>
+          </article>
+
+          <article class="vault-card">
+            <div class="vault-top">
+              <span class="data-label">Bóveda Tanque de Gas L2</span>
+              <span class="vault-pct">10%</span>
+            </div>
+            <div class="vault-amount" id="vault-amt-3">$2,299.46M USD</div>
+            <div class="data-label" id="vault-cop-3">COP $7,447,008.71M</div>
+            <div class="vault-bar-track"><div class="vault-bar-fill is-coral" style="width: 10%;"></div></div>
+            <p class="panel-sub">
+              Reserva exclusiva para subsidiar comisiones de red Solana/L2 y sostener el escudo Anti-MEV (0.00% Arrastre Neto).
+            </p>
+          </article>
+        </div>
+
+        <div class="vault-chart-well">
+          <div>
+            <span class="data-label">Distribución Determinística (Millones USD)</span>
+            <p class="panel-sub">Proporción fija 50 / 25 / 15 / 10 auditada por WealthManager_Agent.</p>
+          </div>
+          <canvas id="vault-chart" aria-label="Gráfico de asignación porcentual de las 4 bóvedas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>Fuentes del ecosistema: Arquitectura Lumina RWA Sovereign Engine, LuminaX Core V3.0, Certificación Metalúrgica NI 43-101 / SPE-PRMS, Telemetría Cilium eBPF / gVisor y Matriz Determinística CFO.</span>
+      <span>Nota metodológica: Los montos base ($13,201.13M USD en Oro XAU, $9,793.42M USD en Plata XAG, $22,994.55M USD de suelo total y $11,497.27M USD en Bóveda Familiar al 50%) provienen de las especificaciones auditadas del proyecto; las fluctuaciones intradía del ticker operan como simulación reactiva de oráculo.</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    (function () {
+      'use strict';
+
+      var USD_COP_RATE = 3238.5937;
+
+      // Read palette tokens from :root for Chart.js (zero hardcoded hex in JS)
+      var rootStyles = getComputedStyle(document.documentElement);
+      function cssVar(name) {
+        return rootStyles.getPropertyValue(name).trim();
+      }
+      var COLORS = {
+        bg: cssVar('--background'),
+        surface: cssVar('--surface-container'),
+        outlineVariant: cssVar('--outline-variant'),
+        onSurface: cssVar('--on-surface'),
+        onSurfaceVariant: cssVar('--on-surface-variant'),
+        data1: cssVar('--data-1'),
+        data1Fill: cssVar('--data-1-fill'),
+        data2: cssVar('--data-2'),
+        data3: cssVar('--data-3'),
+        data4: cssVar('--data-4'),
+        dataContext: cssVar('--data-context'),
+        primary: cssVar('--primary'),
+        tertiary: cssVar('--tertiary'),
+        error: cssVar('--error')
+      };
+
+      // Grounded ecosystem assets (backtick template literals for strings)
+      var BASE_ASSETS = [
+        {
+          id: `LUMINA`,
+          symbol: `$LUMINA`,
+          name: `Lumina Soberano`,
+          category: `token`,
+          layer: `Capa 2 · Tokenómica Principal`,
+          price: 14.82,
+          floorPrice: 12.40,
+          change24h: 4.18,
+          backingM: 22994.55,
+          backingLabel: `$22,994.55M Suelo RWA`,
+          standard: `Espejo SPOT · MiCA / VeriTrust`,
+          oracleState: `SELLADO`,
+          desc: `Token soberano central del ecosistema Lumina Wealth, respaldado por la matriz de reservas físicas certificadas NI 43-101.`
+        },
+        {
+          id: `LUMX`,
+          symbol: `LUMX`,
+          name: `LuminaX Malla & Gas`,
+          category: `token`,
+          layer: `Capa 2 · Liquidación Mesh`,
+          price: 3.46,
+          floorPrice: 2.95,
+          change24h: 2.94,
+          backingM: 4850.00,
+          backingLabel: `$4,850.00M Liquidez Nexus`,
+          standard: `Rust Tokio · zk-STARK`,
+          oracleState: `SELLADO`,
+          desc: `Token nativo de intercambio, liquidación atómica USD ↔ SOL (< 45s / 0.85 ms) y gas en la red soberana LuminaX.`
+        },
+        {
+          id: `ORAX`,
+          symbol: `ORAX`,
+          name: `Lumina Oraculus BFT`,
+          category: `token`,
+          layer: `Capa 2 · Oráculos RWA`,
+          price: 1.92,
+          floorPrice: 1.65,
+          change24h: 1.75,
+          backingM: 1920.00,
+          backingLabel: `$1,920.00M Staking BFT`,
+          standard: `BFT · Feeds NI 43-101`,
+          oracleState: `ACTIVO 64Hz`,
+          desc: `Token de incentivo y gobernanza para nodos oráculo BFT encargados de inyectar pruebas de reserva y precios spot auditados.`
+        },
+        {
+          id: `SYNX`,
+          symbol: `SYNX`,
+          name: `Síntesis Cuántica Core`,
+          category: `token`,
+          layer: `Capa 2 · Motor Cognitivo`,
+          price: 5.14,
+          floorPrice: 4.20,
+          change24h: 3.62,
+          backingM: 3100.00,
+          backingLabel: `$3,100.00M Quantum SPV`,
+          standard: `LuminaX Core V3.0 · RNN/RL`,
+          oracleState: `VERIFICADO`,
+          desc: `Capa de procesamiento para el motor de síntesis cuántica, modelos de optimización ROA y patentes de hardware profundo.`
+        },
+        {
+          id: `BIOX`,
+          symbol: `BIOX`,
+          name: `Bio-Interfaz Genómica`,
+          category: `token`,
+          layer: `Capa 2 · BioLLM-Hybrid`,
+          price: 1.28,
+          floorPrice: 1.05,
+          change24h: 0.84,
+          backingM: 940.00,
+          backingLabel: `$940.00M Telemetría Bio`,
+          standard: `AES-GCM · Zero-State`,
+          oracleState: `EFÍMERO`,
+          desc: `Tokenización de telemetría biométrica no invasiva y bio-interfaz cognitiva bajo política estricta de Privacidad del Yo.`
+        },
+        {
+          id: `XAU`,
+          symbol: `XAU-NI43101`,
+          name: `Oro Mesotermal RWA`,
+          category: `rwa`,
+          layer: `Capa 1 · Colateral Físico`,
+          price: 2685.50,
+          floorPrice: 2685.50,
+          change24h: -0.65,
+          backingM: 13201.13,
+          backingLabel: `$13,201.13M USD (4.91M Oz)`,
+          standard: `NI 43-101 / LBMA @ 5.4 g/t`,
+          oracleState: `FORWARD 25–30%`,
+          desc: `Reservas de oro mesotermal certificadas por $13,201.13M USD con cobertura forward bloqueada a $2,685.50 USD/oz.`
+        },
+        {
+          id: `XAG`,
+          symbol: `XAG-NI43101`,
+          name: `Plata Epitermal RWA`,
+          category: `rwa`,
+          layer: `Capa 1 · Colateral Físico`,
+          price: 29.85,
+          floorPrice: 28.90,
+          change24h: 1.42,
+          backingM: 9793.42,
+          backingLabel: `$9,793.42M USD (328.08M Oz)`,
+          standard: `NI 43-101 @ 380.5 g/t`,
+          oracleState: `DESACOPLADO OK`,
+          desc: `Reservas de plata epitermal desacopladas metalúrgicamente por $9,793.42M USD, completando el suelo de $22,994.55M USD.`
+        },
+        {
+          id: `LITH`,
+          symbol: `$LUM-LITH`,
+          name: `Litio Estratégico RWA`,
+          category: `rwa`,
+          layer: `Capa 1 · Colateral Físico`,
+          price: 11.40,
+          floorPrice: 10.25,
+          change24h: 2.15,
+          backingM: 2450.00,
+          backingLabel: `$2,450.00M Geo-Auditado`,
+          standard: `NI 43-101 · Geo Sapiens`,
+          oracleState: `POSTGIS SYNC`,
+          desc: `Yacimientos de litio vinculados a modelado geoespacial PostGIS/Cesium y motor cuantitativo ROA en FastAPI.`
+        },
+        {
+          id: `CU99`,
+          symbol: `$LUM-CU99`,
+          name: `Cobre Grado A RWA`,
+          category: `rwa`,
+          layer: `Capa 1 · Colateral Industrial`,
+          price: 4.38,
+          floorPrice: 4.02,
+          change24h: 8.89,
+          backingM: 1840.00,
+          backingLabel: `$1,840.00M Ref. CBE +8.89%`,
+          standard: `NI 43-101 · Grado A`,
+          oracleState: `VERIFICADO`,
+          desc: `Cobre Grado A respaldado en reservas mineras tangibles e infraestructura productiva, con seguimiento CBE/HSTR.`
+        },
+        {
+          id: `USDCOP`,
+          symbol: `USD / COP`,
+          name: `Par Cambiario Referencia`,
+          category: `fx`,
+          layer: `Capa 3 · Puente Fiat-Cripto`,
+          price: 3238.59,
+          floorPrice: 3210.00,
+          change24h: -0.23,
+          backingM: 3449.18,
+          backingLabel: `Cobertura Reserva USD`,
+          standard: `Lumina Bridge · USD ↔ SOL`,
+          oracleState: `COBERTURA ACTIVA`,
+          desc: `Referencia cambiaria USD/COP monitoreada para neutralizar volatilidad local mediante tesorería directa en dólares.`
+        }
+      ];
+
+      // App state (serializable, persisted via notebookAppApi)
+      var state = {
+        selectedId: `LUMINA`,
+        filterCategory: `all`,
+        currency: `USD`,
+        regime: `nominal`,
+        timeframe: `1H`,
+        sortKey: `backingM`,
+        sortDir: `desc`,
+        isStreaming: true,
+        vaultBaseM: 22994.55,
+        mevBlockedCount: 1428,
+        rsiValue: 52.4,
+        latencyHistory: [0.41, 0.42, 0.40, 0.43, 0.42, 0.41, 0.42, 0.42, 0.41, 0.42, 0.42, 0.42],
+        nexusHistory: [0.84, 0.86, 0.85, 0.87, 0.85, 0.83, 0.85, 0.86, 0.84, 0.85, 0.85, 0.85]
+      };
+
+      // Working live quotes + series
+      var liveAssets = BASE_ASSETS.map(function (item) {
+        var copy = Object.assign({}, item);
+        copy.history = buildInitialHistory(item.price, item.floorPrice, 24);
+        return copy;
+      });
+
+      var assetChart = null;
+      var latencyChart = null;
+      var vaultChart = null;
+      var tickTimer = null;
+
+      function buildInitialHistory(spot, floor, len) {
+        var pts = [];
+        var cur = spot * 0.988;
+        for (var i = 0; i < len - 1; i++) {
+          var wave = Math.sin(i * 0.55) * 0.006 + Math.cos(i * 0.25) * 0.003;
+          cur = Math.max(floor * 0.995, spot * (0.992 + wave));
+          pts.push(Number(cur.toFixed(4)));
+        }
+        pts.push(spot);
+        return pts;
+      }
+
+      function formatPrice(usdVal, assetId) {
+        if (assetId === `USDCOP`) {
+          return `$` + usdVal.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ` COP`;
+        }
+        if (state.currency === `COP`) {
+          var cop = usdVal * USD_COP_RATE;
+          return `COP $` + cop.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        var decimals = usdVal >= 100 ? 2 : 2;
+        return `$` + usdVal.toLocaleString(`en-US`, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+
+      function formatMillions(valM) {
+        if (Math.abs(valM - 11497.275) < 0.01) {
+          return `$11,497.27M USD`;
+        }
+        return `$` + valM.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + `M USD`;
+      }
+
+      function formatCopMillions(valM) {
+        var copM = valM * USD_COP_RATE;
+        return `COP $` + copM.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + `M`;
+      }
+
+      function getFilteredSortedAssets() {
+        var list = liveAssets.filter(function (a) {
+          return state.filterCategory === `all` || a.category === state.filterCategory;
+        });
+        list.sort(function (a, b) {
+          var va = a[state.sortKey];
+          var vb = b[state.sortKey];
+          if (typeof va === `string`) {
+            return state.sortDir === `asc` ? va.localeCompare(vb) : vb.localeCompare(va);
+          }
+          return state.sortDir === `asc` ? va - vb : vb - va;
+        });
+        return list;
+      }
+
+      function getSelectedAsset() {
+        var found = liveAssets.find(function (a) { return a.id === state.selectedId; });
+        return found || liveAssets[0];
+      }
+
+      function persistState() {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          window.notebookAppApi.setAppState({
+            selectedId: state.selectedId,
+            filterCategory: state.filterCategory,
+            currency: state.currency,
+            regime: state.regime,
+            timeframe: state.timeframe,
+            sortKey: state.sortKey,
+            sortDir: state.sortDir,
+            isStreaming: state.isStreaming,
+            vaultBaseM: state.vaultBaseM,
+            mevBlockedCount: state.mevBlockedCount,
+            rsiValue: state.rsiValue
+          });
+        }
+      }
+
+      function renderTickerStrip() {
+        var container = document.getElementById(`ticker-strip`);
+        if (!container) return;
+        var html = liveAssets.map(function (a) {
+          var isSel = a.id === state.selectedId ? ` is-selected` : ``;
+          var sign = a.change24h >= 0 ? `+` : ``;
+          var dirClass = a.change24h >= 0 ? `up` : `down`;
+          return (
+            `<button type="button" class="ticker-pill` + isSel + `" data-asset-id="` + a.id + `" role="option" aria-selected="` + (a.id === state.selectedId) + `">` +
+              `<span class="ticker-pill-top">` +
+                `<span class="ticker-sym">` + a.symbol + `</span>` +
+                `<span class="ticker-chg ` + dirClass + `">` + sign + a.change24h.toFixed(2) + `%</span>` +
+              `</span>` +
+              `<span class="ticker-price">` + formatPrice(a.price, a.id) + `</span>` +
+            `</button>`
+          );
+        }).join(``);
+        container.innerHTML = html;
+
+        var pills = container.querySelectorAll(`.ticker-pill`);
+        pills.forEach(function (btn) {
+          btn.addEventListener(`click`, function () {
+            selectAsset(btn.getAttribute(`data-asset-id`));
+          });
+        });
+      }
+
+      function renderQuotesTable() {
+        var tbody = document.getElementById(`quotes-tbody`);
+        var countEl = document.getElementById(`table-count-label`);
+        if (!tbody) return;
+
+        var rows = getFilteredSortedAssets();
+        if (countEl) {
+          countEl.textContent = rows.length + (rows.length === 1 ? ` activo en seguimiento` : ` activos en seguimiento`);
+        }
+
+        tbody.innerHTML = rows.map(function (a) {
+          var selClass = a.id === state.selectedId ? ` class="is-selected"` : ``;
+          var sign = a.change24h >= 0 ? `+` : ``;
+          var deltaClass = a.change24h >= 0 ? `delta-pos` : `delta-neg`;
+          var chipClass = a.category === `rwa` ? `status-chip` : (a.category === `token` ? `status-chip is-cyan` : `status-chip is-warn`);
+          return (
+            `<tr` + selClass + ` data-asset-id="` + a.id + `" tabindex="0">` +
+              `<td>` +
+                `<div class="asset-cell">` +
+                  `<span class="asset-name"><span class="mono-num">` + a.symbol + `</span> · ` + a.name + `</span>` +
+                  `<span class="asset-desc">` + a.layer + `</span>` +
+                `</div>` +
+              `</td>` +
+              `<td class="num mono-num">` + formatPrice(a.price, a.id) + `</td>` +
+              `<td class="num mono-num ` + deltaClass + `">` + sign + a.change24h.toFixed(2) + `%</td>` +
+              `<td class="num mono-num">` + a.backingLabel + `</td>` +
+              `<td><span class="` + chipClass + `">` + a.oracleState + `</span></td>` +
+            `</tr>`
+          );
+        }).join(``);
+
+        var trs = tbody.querySelectorAll(`tr`);
+        trs.forEach(function (tr) {
+          tr.addEventListener(`click`, function () {
+            selectAsset(tr.getAttribute(`data-asset-id`));
+          });
+          tr.addEventListener(`keydown`, function (ev) {
+            if (ev.key === `Enter` || ev.key === ` `) {
+              ev.preventDefault();
+              selectAsset(tr.getAttribute(`data-asset-id`));
+            }
+          });
+        });
+      }
+
+      function renderInspector() {
+        var asset = getSelectedAsset();
+        var layerEl = document.getElementById(`inspector-layer`);
+        var titleEl = document.getElementById(`inspector-title`);
+        var descEl = document.getElementById(`inspector-desc`);
+        var spotEl = document.getElementById(`spec-spot`);
+        var floorEl = document.getElementById(`spec-floor`);
+        var reserveEl = document.getElementById(`spec-reserve`);
+        var stdEl = document.getElementById(`spec-standard`);
+
+        if (layerEl) layerEl.textContent = asset.layer;
+        if (titleEl) titleEl.textContent = asset.symbol + ` — ` + asset.name;
+        if (descEl) descEl.textContent = asset.desc;
+        if (spotEl) spotEl.textContent = formatPrice(asset.price, asset.id);
+        if (floorEl) floorEl.textContent = formatPrice(asset.floorPrice, asset.id);
+        if (reserveEl) reserveEl.textContent = asset.backingLabel;
+        if (stdEl) stdEl.textContent = asset.standard;
+
+        updateAssetChart(asset);
+      }
+
+      function buildLabelsForTimeframe(count, tf) {
+        var labels = [];
+        var unit = tf === `1H` ? `m` : (tf === `24H` ? `h` : `d`);
+        var step = tf === `1H` ? 2 : (tf === `24H` ? 1 : (tf === `7D` ? 1 : 2));
+        for (var i = count - 1; i >= 0; i--) {
+          if (i === 0) {
+            labels.push(`Ahora`);
+          } else {
+            labels.push(`-` + (i * step) + unit);
+          }
+        }
+        return labels;
+      }
+
+      function updateAssetChart(asset) {
+        var canvas = document.getElementById(`asset-chart`);
+        if (!canvas || typeof Chart === `undefined`) return;
+
+        var multiplier = (state.currency === `COP` && asset.id !== `USDCOP`) ? USD_COP_RATE : 1;
+        var tfScale = state.timeframe === `1H` ? 1 : (state.timeframe === `24H` ? 1.008 : (state.timeframe === `7D` ? 1.02 : 1.04));
+
+        var spotData = asset.history.map(function (v, idx) {
+          var adj = idx === asset.history.length - 1 ? v : v * (1 + (tfScale - 1) * Math.sin(idx * 0.4));
+          return Number((adj * multiplier).toFixed(2));
+        });
+        var floorData = asset.history.map(function () {
+          return Number((asset.floorPrice * multiplier).toFixed(2));
+        });
+        var labels = buildLabelsForTimeframe(spotData.length, state.timeframe);
+
+        if (!assetChart) {
+          assetChart = new Chart(canvas.getContext(`2d`), {
+            type: `line`,
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: `Precio Spot`,
+                  data: spotData,
+                  borderColor: COLORS.data1,
+                  backgroundColor: COLORS.data1Fill,
+                  borderWidth: 2,
+                  fill: true,
+                  tension: 0.32,
+                  pointRadius: 0,
+                  pointHoverRadius: 4
+                },
+                {
+                  label: `Suelo Colateral NI 43-101`,
+                  data: floorData,
+                  borderColor: COLORS.data2,
+                  borderWidth: 2,
+                  borderDash: [6, 4],
+                  fill: false,
+                  tension: 0,
+                  pointRadius: 0
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 220 },
+              plugins: {
+                legend: {
+                  labels: {
+                    color: COLORS.onSurfaceVariant,
+                    font: { family: `Geist Mono`, size: 11 }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: {
+                    color: COLORS.onSurfaceVariant,
+                    maxTicksLimit: 6,
+                    font: { family: `Geist Mono`, size: 10 }
+                  }
+                },
+                y: {
+                  grid: { color: COLORS.outlineVariant },
+                  ticks: {
+                    color: COLORS.onSurfaceVariant,
+                    font: { family: `Geist Mono`, size: 10 }
+                  }
+                }
+              }
+            }
+          });
+        } else {
+          assetChart.data.labels = labels;
+          assetChart.data.datasets[0].data = spotData;
+          assetChart.data.datasets[1].data = floorData;
+          assetChart.update(`none`);
+        }
+      }
+
+      function renderLatencyChart() {
+        var canvas = document.getElementById(`latency-chart`);
+        if (!canvas || typeof Chart === `undefined`) return;
+
+        var labels = state.latencyHistory.map(function (_, i) {
+          return `T-` + (state.latencyHistory.length - 1 - i);
+        });
+
+        if (!latencyChart) {
+          latencyChart = new Chart(canvas.getContext(`2d`), {
+            type: `line`,
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: `Kernel eBPF (ms)`,
+                  data: state.latencyHistory,
+                  borderColor: COLORS.data1,
+                  backgroundColor: COLORS.data1Fill,
+                  borderWidth: 2,
+                  fill: true,
+                  tension: 0.25,
+                  pointRadius: 2
+                },
+                {
+                  label: `Ejecución Rust Tokio (ms)`,
+                  data: state.nexusHistory,
+                  borderColor: COLORS.data2,
+                  borderWidth: 2,
+                  fill: false,
+                  tension: 0.25,
+                  pointRadius: 2
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 200 },
+              plugins: {
+                legend: {
+                  labels: {
+                    color: COLORS.onSurfaceVariant,
+                    font: { family: `Geist Mono`, size: 11 }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: { color: COLORS.onSurfaceVariant, font: { family: `Geist Mono`, size: 10 } }
+                },
+                y: {
+                  min: 0.2,
+                  max: 1.2,
+                  grid: { color: COLORS.outlineVariant },
+                  ticks: { color: COLORS.onSurfaceVariant, font: { family: `Geist Mono`, size: 10 } }
+                }
+              }
+            }
+          });
+        } else {
+          latencyChart.data.labels = labels;
+          latencyChart.data.datasets[0].data = state.latencyHistory;
+          latencyChart.data.datasets[1].data = state.nexusHistory;
+          latencyChart.update(`none`);
+        }
+      }
+
+      function renderVaults() {
+        var total = Number(state.vaultBaseM) || 22994.55;
+        var shares = [0.50, 0.25, 0.15, 0.10];
+        var amounts = shares.map(function (pct, idx) {
+          if (Math.abs(total - 22994.55) < 0.005) {
+            var exactBaseline = [11497.27, 5748.64, 3449.18, 2299.46];
+            return exactBaseline[idx];
+          }
+          return Number((total * pct).toFixed(2));
+        });
+
+        amounts.forEach(function (amt, idx) {
+          var amtEl = document.getElementById(`vault-amt-` + idx);
+          var copEl = document.getElementById(`vault-cop-` + idx);
+          if (amtEl) amtEl.textContent = formatMillions(amt);
+          if (copEl) copEl.textContent = formatCopMillions(amt);
+        });
+
+        var totalChip = document.getElementById(`vault-total-chip`);
+        if (totalChip) {
+          totalChip.textContent = `Base Segregada: ` + formatMillions(total);
+        }
+
+        var slider = document.getElementById(`vault-slider`);
+        var num = document.getElementById(`vault-number`);
+        if (slider && Math.abs(Number(slider.value) - total) > 0.01) {
+          slider.value = Math.min(30000, Math.max(1, total));
+        }
+        if (num && Math.abs(Number(num.value) - total) > 0.01) {
+          num.value = total.toFixed(2);
+        }
+
+        // Highlight matching preset button
+        var presets = document.querySelectorAll(`[data-vault-preset]`);
+        presets.forEach(function (btn) {
+          var pVal = Number(btn.getAttribute(`data-vault-preset`));
+          if (Math.abs(pVal - total) < 0.02) {
+            btn.classList.add(`is-active`);
+          } else {
+            btn.classList.remove(`is-active`);
+          }
+        });
+
+        updateVaultChart(amounts);
+      }
+
+      function updateVaultChart(amounts) {
+        var canvas = document.getElementById(`vault-chart`);
+        if (!canvas || typeof Chart === `undefined`) return;
+
+        var labels = [
+          `Familiar (50%)`,
+          `I+D (25%)`,
+          `Reserva Líquida (15%)`,
+          `Tanque Gas L2 (10%)`
+        ];
+
+        if (!vaultChart) {
+          vaultChart = new Chart(canvas.getContext(`2d`), {
+            type: `bar`,
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: `Asignación (M USD)`,
+                  data: amounts,
+                  backgroundColor: [COLORS.data2, COLORS.data1, COLORS.data3, COLORS.data4],
+                  borderRadius: 4
+                }
+              ]
+            },
+            options: {
+              indexAxis: `y`,
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 220 },
+              plugins: {
+                legend: { display: false }
+              },
+              scales: {
+                x: {
+                  grid: { color: COLORS.outlineVariant },
+                  ticks: { color: COLORS.onSurfaceVariant, font: { family: `Geist Mono`, size: 10 } }
+                },
+                y: {
+                  grid: { display: false },
+                  ticks: { color: COLORS.onSurface, font: { family: `Geist Mono`, size: 11 } }
+                }
+              }
+            }
+          });
+        } else {
+          vaultChart.data.datasets[0].data = amounts;
+          vaultChart.update(`none`);
+        }
+      }
+
+      function renderRegimeKPIs() {
+        var kpiLat = document.getElementById(`kpi-latency`);
+        var kpiLatSub = document.getElementById(`kpi-latency-sub`);
+        var kpiRsi = document.getElementById(`kpi-rsi`);
+        var kpiRsiSub = document.getElementById(`kpi-rsi-sub`);
+        var quantEl = document.getElementById(`agent-quant-status`);
+        var mevEl = document.getElementById(`tel-mev-blocked`);
+
+        var latestLat = state.latencyHistory[state.latencyHistory.length - 1] || 0.42;
+        if (kpiLat) kpiLat.textContent = latestLat.toFixed(2) + ` ms`;
+        if (mevEl) mevEl.textContent = state.mevBlockedCount.toLocaleString(`en-US`);
+
+        if (state.regime === `bunker`) {
+          if (kpiLatSub) kpiLatSub.innerHTML = `<span>Modo Búnker · Desvío atómico hacia Solana activo</span>`;
+          if (kpiRsi) kpiRsi.textContent = state.rsiValue.toFixed(1) + ` · 0.00%`;
+          if (kpiRsiSub) kpiRsiSub.innerHTML = `<span>Circuit Breaker fiat activo · Colateral blindado</span>`;
+          if (quantEl) quantEl.textContent = `BUNKER MODE · 0.00%`;
+        } else if (state.regime === `rsi`) {
+          if (kpiLatSub) kpiLatSub.innerHTML = `<span>Compresión RSI 50–55 · Escudo Anti-MEV reforzado</span>`;
+          if (kpiRsi) kpiRsi.textContent = state.rsiValue.toFixed(1) + ` · 0.00%`;
+          if (kpiRsiSub) kpiRsiSub.innerHTML = `<span>Arbitraje especulativo congelado en L2</span>`;
+          if (quantEl) quantEl.textContent = `RSI GUARD · 0.00%`;
+        } else {
+          if (kpiLatSub) kpiLatSub.innerHTML = `<span>Cilium eBPF / Aya Rust · Escudo Anti-MEV activo</span>`;
+          if (kpiRsi) kpiRsi.textContent = state.rsiValue.toFixed(1) + ` · 0.00%`;
+          if (kpiRsiSub) kpiRsiSub.innerHTML = `<span>Banda 50–55 neutralizada · Zero Drag L2</span>`;
+          if (quantEl) quantEl.textContent = `0.00% SLIPPAGE`;
+        }
+      }
+
+      function stepMarketTick() {
+        var volScale = state.regime === `nominal` ? 0.0035 : (state.regime === `rsi` ? 0.006 : 0.009);
+
+        liveAssets.forEach(function (a) {
+          // Physical NI 43-101 floor stays anchored; spot moves around floor
+          var drift = (Math.random() - 0.485) * volScale;
+          var nextPrice = a.price * (1 + drift);
+          if (a.category !== `fx`) {
+            nextPrice = Math.max(a.floorPrice * 1.002, nextPrice);
+          }
+          a.price = Number(nextPrice.toFixed(2));
+          a.change24h = Number((a.change24h + drift * 35).toFixed(2));
+          a.history.push(a.price);
+          if (a.history.length > 24) a.history.shift();
+        });
+
+        // Update latency & RSI telemetry smoothly around 0.42ms and 50-55 band
+        var nextEbpf = Number((0.41 + Math.random() * 0.02).toFixed(2));
+        var nextNexus = Number((0.83 + Math.random() * 0.04).toFixed(2));
+        state.latencyHistory.push(nextEbpf);
+        state.nexusHistory.push(nextNexus);
+        if (state.latencyHistory.length > 14) state.latencyHistory.shift();
+        if (state.nexusHistory.length > 14) state.nexusHistory.shift();
+
+        var rsiTarget = state.regime === `bunker` ? 54.1 : (state.regime === `rsi` ? 53.2 : 52.0);
+        state.rsiValue = Number((Math.min(54.9, Math.max(50.2, state.rsiValue + (rsiTarget - state.rsiValue) * 0.25 + (Math.random() - 0.5) * 0.4))).toFixed(1));
+        state.mevBlockedCount += Math.floor(Math.random() * 3);
+
+        renderTickerStrip();
+        renderQuotesTable();
+        renderInspector();
+        renderLatencyChart();
+        renderRegimeKPIs();
+      }
+
+      function selectAsset(id) {
+        if (!id) return;
+        state.selectedId = id;
+        renderTickerStrip();
+        renderQuotesTable();
+        renderInspector();
+        persistState();
+      }
+
+      function setStreamRunning(running) {
+        state.isStreaming = running;
+        var btn = document.getElementById(`btn-toggle-stream`);
+        var feedLabel = document.getElementById(`oracle-feed-label`);
+        var chip = document.getElementById(`oracle-feed-status`);
+
+        if (tickTimer) {
+          clearInterval(tickTimer);
+          tickTimer = null;
+        }
+        if (state.isStreaming) {
+          tickTimer = setInterval(stepMarketTick, 1800);
+          if (btn) btn.textContent = `Pausar Oráculo`;
+          if (feedLabel) feedLabel.textContent = `Oráculo activo · Ciclo 1.8 s`;
+          if (chip) chip.className = `status-chip`;
+        } else {
+          if (btn) btn.textContent = `Reanudar Oráculo`;
+          if (feedLabel) feedLabel.textContent = `Oráculo en pausa · Modo manual`;
+          if (chip) chip.className = `status-chip is-warn`;
+        }
+        persistState();
+      }
+
+      function syncVaultFromSlider(val) {
+        var parsed = parseFloat(val);
+        if (isNaN(parsed) || parsed <= 0) return;
+        state.vaultBaseM = Number(parsed.toFixed(2));
+        var num = document.getElementById(`vault-number`);
+        if (num) num.value = state.vaultBaseM.toFixed(2);
+        renderVaults();
+        persistState();
+      }
+
+      function syncVaultFromNumber(val) {
+        var parsed = parseFloat(val);
+        if (isNaN(parsed) || parsed <= 0) return;
+        state.vaultBaseM = Number(parsed.toFixed(2));
+        var slider = document.getElementById(`vault-slider`);
+        if (slider) slider.value = Math.min(30000, Math.max(1, state.vaultBaseM));
+        renderVaults();
+        persistState();
+      }
+
+      function simulateMevBurst() {
+        var blockedBurst = 14 + Math.floor(Math.random() * 19);
+        state.mevBlockedCount += blockedBurst;
+        // Brief kernel spike capped tightly at 0.44ms then back to 0.42ms
+        state.latencyHistory.push(0.44);
+        state.latencyHistory.push(0.42);
+        while (state.latencyHistory.length > 14) state.latencyHistory.shift();
+        state.nexusHistory.push(0.88);
+        state.nexusHistory.push(0.85);
+        while (state.nexusHistory.length > 14) state.nexusHistory.shift();
+
+        var ring1 = document.getElementById(`ring1-badge`);
+        var ring2 = document.getElementById(`ring2-badge`);
+        if (ring1) ring1.textContent = `0.42 ms · +` + blockedBurst + ` Fast-Drop`;
+        if (ring2) ring2.textContent = `Tarpit 50x · Ráfaga Absorbida`;
+
+        renderLatencyChart();
+        renderRegimeKPIs();
+        persistState();
+      }
+
+      function exportCsvSnapshot() {
+        var headers = [`Ticker`, `Nombre`, `Capa`, `Precio_USD`, `Suelo_Colateral_USD`, `Var_24h_Pct`, `Respaldo`, `Estado_Oraculo`];
+        var lines = [headers.join(`,`)];
+        liveAssets.forEach(function (a) {
+          lines.push([
+            a.symbol,
+            `"` + a.name + `"`,
+            `"` + a.layer + `"`,
+            a.price.toFixed(2),
+            a.floorPrice.toFixed(2),
+            a.change24h.toFixed(2),
+            `"` + a.backingLabel + `"`,
+            `"` + a.oracleState + `"`
+          ].join(`,`));
+        });
+        var csvContent = lines.join(`\n`);
+        var notice = document.getElementById(`controls-notice`);
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+          window.notebookAppApi.triggerFileDownload({
+            content: csvContent,
+            contentType: `text/csv`,
+            encoding: `UTF-8`,
+            filename: `lumina_rwa_cotizaciones.csv`
+          });
+          if (notice) notice.textContent = `Snapshot CSV exportado: lumina_rwa_cotizaciones.csv`;
+        } else {
+          if (notice) notice.textContent = `Snapshot CSV preparado (` + liveAssets.length + ` activos auditados).`;
+        }
+      }
+
+      function bindEvents() {
+        var filterSel = document.getElementById(`filter-category`);
+        if (filterSel) {
+          filterSel.addEventListener(`change`, function () {
+            state.filterCategory = filterSel.value;
+            renderQuotesTable();
+            persistState();
+          });
+        }
+
+        var currSel = document.getElementById(`currency-mode`);
+        if (currSel) {
+          currSel.addEventListener(`change`, function () {
+            state.currency = currSel.value;
+            renderTickerStrip();
+            renderQuotesTable();
+            renderInspector();
+            persistState();
+          });
+        }
+
+        var regimeSel = document.getElementById(`market-regime`);
+        if (regimeSel) {
+          regimeSel.addEventListener(`change`, function () {
+            state.regime = regimeSel.value;
+            renderRegimeKPIs();
+            stepMarketTick();
+            persistState();
+          });
+        }
+
+        var toggleBtn = document.getElementById(`btn-toggle-stream`);
+        if (toggleBtn) {
+          toggleBtn.addEventListener(`click`, function () {
+            setStreamRunning(!state.isStreaming);
+          });
+        }
+
+        var manualBtn = document.getElementById(`btn-manual-tick`);
+        if (manualBtn) {
+          manualBtn.addEventListener(`click`, function () {
+            stepMarketTick();
+            var notice = document.getElementById(`controls-notice`);
+            if (notice) notice.textContent = `Pulso manual de oráculo ejecutado en 0.42 ms.`;
+          });
+        }
+
+        var exportBtn = document.getElementById(`btn-export-csv`);
+        if (exportBtn) {
+          exportBtn.addEventListener(`click`, exportCsvSnapshot);
+        }
+
+        var sortBtns = document.querySelectorAll(`.sort-btn`);
+        sortBtns.forEach(function (btn) {
+          btn.addEventListener(`click`, function () {
+            var key = btn.getAttribute(`data-sort`);
+            if (state.sortKey === key) {
+              state.sortDir = state.sortDir === `asc` ? `desc` : `asc`;
+            } else {
+              state.sortKey = key;
+              state.sortDir = key === `symbol` ? `asc` : `desc`;
+            }
+            renderQuotesTable();
+            persistState();
+          });
+        });
+
+        var tfBtns = document.querySelectorAll(`.timeframe-btn`);
+        tfBtns.forEach(function (btn) {
+          btn.addEventListener(`click`, function () {
+            state.timeframe = btn.getAttribute(`data-tf`);
+            tfBtns.forEach(function (b) { b.classList.remove(`is-active`); });
+            btn.classList.add(`is-active`);
+            renderInspector();
+            persistState();
+          });
+        });
+
+        var mevBtn = document.getElementById(`btn-simulate-mev`);
+        if (mevBtn) {
+          mevBtn.addEventListener(`click`, simulateMevBurst);
+        }
+
+        var vSlider = document.getElementById(`vault-slider`);
+        if (vSlider) {
+          vSlider.addEventListener(`input`, function () {
+            syncVaultFromSlider(vSlider.value);
+          });
+        }
+
+        var vNum = document.getElementById(`vault-number`);
+        if (vNum) {
+          vNum.addEventListener(`input`, function () {
+            syncVaultFromNumber(vNum.value);
+          });
+        }
+
+        var presetBtns = document.querySelectorAll(`[data-vault-preset]`);
+        presetBtns.forEach(function (btn) {
+          btn.addEventListener(`click`, function () {
+            var val = parseFloat(btn.getAttribute(`data-vault-preset`));
+            if (!isNaN(val)) {
+              state.vaultBaseM = val;
+              renderVaults();
+              persistState();
+            }
+          });
+        });
+
+        var resetBtn = document.getElementById(`btn-reset-vaults`);
+        if (resetBtn) {
+          resetBtn.addEventListener(`click`, function () {
+            state.vaultBaseM = 22994.55;
+            renderVaults();
+            persistState();
+          });
+        }
+      }
+
+      function applyRestoredState(saved) {
+        if (!saved || typeof saved !== `object`) return;
+        if (saved.selectedId) state.selectedId = saved.selectedId;
+        if (saved.filterCategory) state.filterCategory = saved.filterCategory;
+        if (saved.currency) state.currency = saved.currency;
+        if (saved.regime) state.regime = saved.regime;
+        if (saved.timeframe) state.timeframe = saved.timeframe;
+        if (saved.sortKey) state.sortKey = saved.sortKey;
+        if (saved.sortDir) state.sortDir = saved.sortDir;
+        if (typeof saved.isStreaming === `boolean`) state.isStreaming = saved.isStreaming;
+        if (typeof saved.vaultBaseM === `number` && saved.vaultBaseM > 0) state.vaultBaseM = saved.vaultBaseM;
+        if (typeof saved.mevBlockedCount === `number`) state.mevBlockedCount = saved.mevBlockedCount;
+        if (typeof saved.rsiValue === `number`) state.rsiValue = saved.rsiValue;
+
+        var filterSel = document.getElementById(`filter-category`);
+        if (filterSel) filterSel.value = state.filterCategory;
+        var currSel = document.getElementById(`currency-mode`);
+        if (currSel) currSel.value = state.currency;
+        var regimeSel = document.getElementById(`market-regime`);
+        if (regimeSel) regimeSel.value = state.regime;
+
+        var tfBtns = document.querySelectorAll(`.timeframe-btn`);
+        tfBtns.forEach(function (b) {
+          if (b.getAttribute(`data-tf`) === state.timeframe) b.classList.add(`is-active`);
+          else b.classList.remove(`is-active`);
+        });
+      }
+
+      async function init() {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          try {
+            var saved = await window.notebookAppApi.getAppState();
+            if (saved) applyRestoredState(saved);
+          } catch (err) {
+            // Proceed cleanly with defaults if state read fails
+          }
+        }
+
+        bindEvents();
+        renderTickerStrip();
+        renderQuotesTable();
+        renderInspector();
+        renderLatencyChart();
+        renderVaults();
+        renderRegimeKPIs();
+        setStreamRunning(state.isStreaming);
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+          window.notebookAppApi.notifyAppReady();
+        }
+      }
+
+      if (document.readyState === `loading`) {
+        document.addEventListener(`DOMContentLoaded`, init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

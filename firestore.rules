@@ -1,0 +1,135 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function isVerifiedUser() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function isSha256Hex(val) { return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$'); }
+    function isOptionalSha256Hex(val) { return val is string && (val.size() == 0 || (val.size() == 64 && val.matches('^[a-f0-9]{64}$'))); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidSignature(data) {
+      return data.keys().hasAll(['uid', 'data', 'timestamp']) && data.keys().size() == 3 &&
+             data.uid is string && data.uid.size() <= 128 &&
+             data.data is string && data.data.size() <= 1024 &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidTelemetry(data) {
+      return data.keys().hasAll(['ionicTemp', 'psionicDensity', 'spectralRate', 'timestamp']) && data.keys().size() == 4 &&
+             (data.ionicTemp is float || data.ionicTemp is int) &&
+             (data.psionicDensity is float || data.psionicDensity is int) &&
+             (data.spectralRate is float || data.spectralRate is int) &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidDocumentCategory(cat) {
+      return cat in [
+        'Gobernanza y LRI',
+        'Minería NI 43-101',
+        'Fiscal DIAN',
+        'Seguridad y Blindaje',
+        'Tokenómica y RWA',
+        'Telemetría y Nodos',
+        'Respaldo Legal / Externo'
+      ];
+    }
+
+    function isValidEvidenceLevel(level) {
+      return level in ['DATO', 'OBSERVACIÓN', 'HIPÓTESIS', 'VALIDACIÓN EXTERNA'];
+    }
+
+    function isValidDocumentStatus(status) {
+      return status in ['REGISTRADO', 'VERIFICADO', 'OBSERVADO', 'ARCHIVADO'];
+    }
+
+    function isValidDocumentRecord(data) {
+      return data.keys().hasAll([
+               'uid', 'fileName', 'fileSizeBytes', 'mimeType',
+               'sha256', 'declaredSha256', 'previousChainHash', 'chainHash',
+               'category', 'evidenceLevel', 'referenceCode', 'sourceOrigin',
+               'status', 'notes', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'fileName', 'fileSizeBytes', 'mimeType',
+               'sha256', 'declaredSha256', 'previousChainHash', 'chainHash',
+               'category', 'evidenceLevel', 'referenceCode', 'sourceOrigin',
+               'status', 'notes', 'createdAt', 'updatedAt'
+             ]) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+             (data.fileSizeBytes is int || data.fileSizeBytes is float) && data.fileSizeBytes >= 0 &&
+             data.mimeType is string && data.mimeType.size() <= 120 &&
+             isSha256Hex(data.sha256) &&
+             isOptionalSha256Hex(data.declaredSha256) &&
+             isSha256Hex(data.previousChainHash) &&
+             isSha256Hex(data.chainHash) &&
+             isValidDocumentCategory(data.category) &&
+             isValidEvidenceLevel(data.evidenceLevel) &&
+             data.referenceCode is string && data.referenceCode.size() <= 120 &&
+             data.sourceOrigin in ['archivo_local', 'repositorio_app'] &&
+             isValidDocumentStatus(data.status) &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    match /signatures/{signatureId} {
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(signatureId) && isValidSignature(incoming()) && incoming().uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /telemetry/{telemetryId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(telemetryId) && isValidTelemetry(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /document_records/{recordId} {
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(recordId) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+                       isValidId(recordId) &&
+                       isValidDocumentRecord(incoming()) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+                       isValidId(recordId) &&
+                       isValidDocumentRecord(incoming()) &&
+                       existing().uid == request.auth.uid &&
+                       existing().status != 'ARCHIVADO' &&
+                       incoming().uid == existing().uid &&
+                       incoming().fileName == existing().fileName &&
+                       incoming().fileSizeBytes == existing().fileSizeBytes &&
+                       incoming().mimeType == existing().mimeType &&
+                       incoming().sha256 == existing().sha256 &&
+                       incoming().previousChainHash == existing().previousChainHash &&
+                       incoming().chainHash == existing().chainHash &&
+                       incoming().sourceOrigin == existing().sourceOrigin &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt == request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'declaredSha256',
+                         'category',
+                         'evidenceLevel',
+                         'referenceCode',
+                         'status',
+                         'notes',
+                         'updatedAt'
+                       ]);
+      allow delete: if false;
+    }
+  }
+}

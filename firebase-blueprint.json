@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "Signature": {
+      "title": "Electromagnetic Signature",
+      "description": "Quantum signature and consciousness sync",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "data": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "data", "timestamp"]
+    },
+    "Telemetry": {
+      "title": "Quantum Telemetry",
+      "description": "Ionic, Psionic and Spectral data",
+      "type": "object",
+      "properties": {
+        "ionicTemp": { "type": "number" },
+        "psionicDensity": { "type": "number" },
+        "spectralRate": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ionicTemp", "psionicDensity", "spectralRate", "timestamp"]
+    },
+    "DocumentRecord": {
+      "title": "Document SHA-256 Traceability Record",
+      "description": "Cryptographic SHA-256 digest, non-sensitive metadata, and hash-chain link for backup documentary files",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "fileSizeBytes": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "sha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "declaredSha256": { "type": "string", "maxLength": 64 },
+        "previousChainHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "chainHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Gobernanza y LRI",
+            "Minería NI 43-101",
+            "Fiscal DIAN",
+            "Seguridad y Blindaje",
+            "Tokenómica y RWA",
+            "Telemetría y Nodos",
+            "Respaldo Legal / Externo"
+          ]
+        },
+        "evidenceLevel": {
+          "type": "string",
+          "enum": ["DATO", "OBSERVACIÓN", "HIPÓTESIS", "VALIDACIÓN EXTERNA"]
+        },
+        "referenceCode": { "type": "string", "maxLength": 120 },
+        "sourceOrigin": {
+          "type": "string",
+          "enum": ["archivo_local", "repositorio_app"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["REGISTRADO", "VERIFICADO", "OBSERVADO", "ARCHIVADO"]
+        },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "fileName",
+        "fileSizeBytes",
+        "mimeType",
+        "sha256",
+        "declaredSha256",
+        "previousChainHash",
+        "chainHash",
+        "category",
+        "evidenceLevel",
+        "referenceCode",
+        "sourceOrigin",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "signatures/{signatureId}": {
+      "schema": { "$ref": "Signature" },
+      "description": "User EM signatures"
+    },
+    "telemetry/{telemetryId}": {
+      "schema": { "$ref": "Telemetry" },
+      "description": "Device telemetry"
+    },
+    "document_records/{recordId}": {
+      "schema": { "$ref": "DocumentRecord" },
+      "description": "Owner-scoped immutable SHA-256 hashes, metadata, and hash-chain traceability records for supporting documents"
+    }
+  }
+}
