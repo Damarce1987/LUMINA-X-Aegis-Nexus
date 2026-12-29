@@ -37,7 +37,7 @@ service cloud.firestore {
              ]) &&
              data.keys().hasOnly([
                'uid', 'algorithm', 'schema', 'hash', 'sourceCollection',
-               'sourceRecordIds', 'recordCount', 'canonicalPayload',
+               'sourceRecordIds', 'recordCount',
                'captureMode', 'createdAt'
              ]) &&
              data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
