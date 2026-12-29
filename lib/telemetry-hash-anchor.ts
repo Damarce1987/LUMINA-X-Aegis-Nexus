@@ -18,41 +18,52 @@ export interface TelemetrySnapshotHash {
   recordCount: number;
 }
 
-function timestampToMillis(value: unknown): number {
-  let millis: number;
+interface TimestampParts {
+  seconds: number;
+  nanoseconds: number;
+}
 
-  if (value instanceof Date) {
-    millis = value.getTime();
-  } else if (typeof value === 'number') {
-    millis = value;
-  } else if (typeof value === 'string') {
-    millis = new Date(value).getTime();
-  } else if (value && typeof value === 'object') {
+function timestampToParts(value: unknown): TimestampParts {
+  if (value && typeof value === 'object') {
     const candidate = value as {
-      toMillis?: () => number;
-      toDate?: () => Date;
       seconds?: number;
       nanoseconds?: number;
+      toMillis?: () => number;
+      toDate?: () => Date;
     };
 
-    if (typeof candidate.toMillis === 'function') {
-      millis = candidate.toMillis();
-    } else if (typeof candidate.toDate === 'function') {
-      millis = candidate.toDate().getTime();
-    } else if (typeof candidate.seconds === 'number') {
-      millis = candidate.seconds * 1000 + (candidate.nanoseconds ?? 0) / 1_000_000;
-    } else {
-      throw new Error('Una lectura no contiene un timestamp verificable.');
+    // Preserve Firestore Timestamp nanosecond precision when available.
+    if (typeof candidate.seconds === 'number') {
+      const nanoseconds = candidate.nanoseconds ?? 0;
+      if (!Number.isInteger(candidate.seconds) || !Number.isInteger(nanoseconds) ||
+          nanoseconds < 0 || nanoseconds >= 1_000_000_000) {
+        throw new Error('Se encontró un timestamp Firestore inválido.');
+      }
+      return { seconds: candidate.seconds, nanoseconds };
     }
-  } else {
-    throw new Error('Una lectura no contiene un timestamp verificable.');
+
+    if (typeof candidate.toMillis === 'function') {
+      return millisToParts(candidate.toMillis());
+    }
+    if (typeof candidate.toDate === 'function') {
+      return millisToParts(candidate.toDate().getTime());
+    }
   }
 
+  if (value instanceof Date) return millisToParts(value.getTime());
+  if (typeof value === 'number') return millisToParts(value);
+  if (typeof value === 'string') return millisToParts(new Date(value).getTime());
+
+  throw new Error('Una lectura no contiene un timestamp verificable.');
+}
+
+function millisToParts(millis: number): TimestampParts {
   if (!Number.isFinite(millis)) {
     throw new Error('Se encontró un timestamp inválido; no se generó el anclaje.');
   }
-
-  return Math.trunc(millis);
+  const seconds = Math.floor(millis / 1000);
+  const nanoseconds = Math.trunc((millis - seconds * 1000) * 1_000_000);
+  return { seconds, nanoseconds };
 }
 
 function finiteNumber(value: number, field: string): number {
@@ -85,12 +96,12 @@ export async function computeTelemetrySnapshotHash(
 
     return {
       id: record.id,
-      timestampMs: timestampToMillis(record.timestamp),
+      ...timestampToParts(record.timestamp),
       ionicTemp: finiteNumber(record.ionicTemp, 'ionicTemp'),
       psionicDensity: finiteNumber(record.psionicDensity, 'psionicDensity'),
       spectralRate: finiteNumber(record.spectralRate, 'spectralRate'),
     };
-  }).sort((a, b) => a.timestampMs - b.timestampMs || a.id.localeCompare(b.id));
+  }).sort((a, b) => a.seconds - b.seconds || a.nanoseconds - b.nanoseconds || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   const canonicalPayload = JSON.stringify({
     schema: TELEMETRY_SNAPSHOT_SCHEMA,
