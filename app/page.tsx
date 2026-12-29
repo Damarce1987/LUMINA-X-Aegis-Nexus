@@ -33,6 +33,7 @@ import { AuditExportModal } from '../components/AuditExportModal';
 import { TelemetryHistoryModal } from '../components/TelemetryHistoryModal';
 import { NeuroDisclaimerBanner } from '../components/NeuroDisclaimerBanner';
 import { SpectralFilterPanel } from '../components/SpectralFilterPanel';
+import { TelemetryHashAnchorPanel } from '../components/TelemetryHashAnchorPanel';
 import {
   applySpectralFilterPipeline,
   DEFAULT_SPECTRAL_FILTER,
@@ -41,6 +42,7 @@ import {
 import { Clock, Download, Plus } from 'lucide-react';
 
 interface TelemetryData {
+  id: string;
   ionicTemp: number;
   psionicDensity: number;
   spectralRate: number;
@@ -111,7 +113,10 @@ export default function HomePage() {
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        const data = snapshot.docs.map((doc) => doc.data() as TelemetryData);
+        const data = snapshot.docs.map((doc) => ({
+          ...(doc.data() as Omit<TelemetryData, 'id'>),
+          id: doc.id,
+        }));
         setFirestoreTelemetry(data.reverse());
       },
       (error) => {
@@ -520,6 +525,11 @@ export default function HomePage() {
             avgNoiseReductionHz={filteredResult.avgNoiseReductionHz}
             rawCoherence={currentRawCoherence}
             filteredCoherence={currentCoherence}
+          />
+          <TelemetryHashAnchorPanel
+            telemetryRecords={firestoreTelemetry}
+            userUid={user?.uid ?? null}
+            isAuthenticated={Boolean(user)}
           />
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left Column: Sensors & Protection */}
